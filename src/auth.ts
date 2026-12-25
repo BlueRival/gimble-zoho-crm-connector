@@ -32,7 +32,7 @@ const centers = Object.entries(dataCenters).map(([name, center]) => ({ name, cen
 
 /** The data center with this accounts server, or nothing when it is not one of Zoho's. */
 const centerAt = (accountsServer: string | undefined) =>
-  centers.find(({ center }) => `https://${center.accounts}` === accountsServer?.replace(/\/+$/, ''));
+  centers.find(({ center }) => `https://${center.accounts}` === URL.parse(accountsServer ?? '')?.origin);
 
 const elsewhere = () => fail('response_invalid', 'The CRM named a server that is not one of its data centers.');
 

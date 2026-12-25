@@ -64,6 +64,18 @@ describe('auth', () => {
     expect(sent).toEqual([]);
   });
 
+  it('sends nothing when the redirect names no accounts server', async () => {
+    const { http, sent } = fakeHttp([]);
+    const got = await exchange(http, { code: 'code-1' });
+    expect([got.ok || got.error.code, sent]).toEqual(['response_invalid', []]);
+  });
+
+  it('takes no longer for a very long accounts server, which anyone can write into the redirect', async () => {
+    const { http } = fakeHttp([]);
+    const got = await exchange(http, { ...callback, 'accounts-server': `https://a${'/'.repeat(300_000)}x` });
+    expect(got.ok || got.error.code).toBe('response_invalid');
+  });
+
   it('refuses an API domain of another data center', async () => {
     const { http, sent } = fakeHttp([{ ...token, api_domain: 'https://www.zohoapis.in' }]);
     const got = await exchange(http, callback);
