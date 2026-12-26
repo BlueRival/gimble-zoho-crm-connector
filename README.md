@@ -1,12 +1,22 @@
 # @gimble/zoho-crm
 
-The Zoho CRM connector for Gimble. Gimble puts one interface in front of many CRM systems; this package is the only code
-that knows Zoho CRM's API.
+<img src="https://bluerival.com/oss/gimble/_assets/_mascot/icon_center_300.png" alt="The gimble gibbon" width="180" align="right">
+
+[![Release](https://github.com/BlueRival/gimble-zoho-crm-connector/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/gimble-zoho-crm-connector/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/BlueRival/gimble-zoho-crm-connector/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/gimble-zoho-crm-connector)
+[![Quality Gate Status](https://sonarqube.us/api/project_badges/measure?project=BlueRival_gimble-zoho-crm-connector&metric=alert_status)](https://sonarqube.us/summary/new_code?id=BlueRival_gimble-zoho-crm-connector)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/gimble-zoho-crm-connector/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/gimble-zoho-crm-connector)
+[![Socket Badge](https://badge.socket.dev/npm/package/@gimble/zoho-crm)](https://badge.socket.dev/npm/package/@gimble/zoho-crm)
+
+**The Zoho CRM connector of [gimble](https://github.com/BlueRival/gimble), which puts one interface in front of many CRM systems.**
+
+[Documentation](https://bluerival.com/oss/gimble/zoho-crm) &middot; [Change log](https://github.com/BlueRival/gimble-zoho-crm-connector/blob/main/CHANGELOG.md)
+
+<br clear="right">
 
 ## Status
 
-In development and not published. It is built from Zoho's API documentation and its official SDK, and will be published
-once it passes the connector checks against a Zoho CRM test organization.
+An early preview at version 0.0.x: the interface will change. It is built from the vendor's API documentation and official SDK, and **not yet tested against a real Zoho CRM account**.
 
 ## Setup
 
@@ -17,8 +27,6 @@ You need a Zoho account to register your client with.
 ```sh
 npm install @gimble/server @gimble/zoho-crm
 ```
-
-The package is not on npm yet (see Status).
 
 ### 2. Register a client
 
