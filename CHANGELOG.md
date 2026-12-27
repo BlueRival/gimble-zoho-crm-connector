@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.5 - 2026-12-27
+
+- Fixed: lists of every object work with a real account.
+- Fixed: the length of a call is kept as given, to the second.
+- Fixed: attendees given by email address are kept, and an update of the attendees replaces them.
+- Fixed: an address of any kind is taken as long as the record has a free place.
+
 ## 0.0.4 - 2026-12-26
 
 - Internal: the live test keeps its connection for later runs.
