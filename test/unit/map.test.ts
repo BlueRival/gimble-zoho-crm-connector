@@ -219,4 +219,11 @@ describe('the definition of a field', () => {
     expect(of('Rating', { pick_list_values }).options?.map(({ key }) => key)).toEqual(['Hot']);
     expect(definitionOf('company', field('Seats', 'integer'), accountUnified).decimals).toBe(0);
   });
+
+  it('marks a rich text field as HTML, and no other', () => {
+    const area = (type: string) =>
+      definitionOf('company', field('Story', 'textarea', { textarea: { type } }), accountUnified);
+    expect(area('rich_text').html).toBe(true);
+    expect(area('large')).not.toHaveProperty('html');
+  });
 });
