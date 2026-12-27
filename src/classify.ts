@@ -9,7 +9,12 @@ import { z } from 'zod';
 
 const Failure = z.looseObject({ code: z.string().optional(), message: z.string().optional() });
 type Failure = z.infer<typeof Failure>;
-const ErrorBody = z.union([z.looseObject({ data: z.tuple([Failure]) }), Failure]);
+/** The failure itself, or the one of the only record or notification channel of the answer. */
+const ErrorBody = z.union([
+  z.looseObject({ data: z.tuple([Failure]) }).transform(({ data: [failure] }) => failure),
+  z.looseObject({ watch: z.tuple([Failure]) }).transform(({ watch: [failure] }) => failure),
+  Failure,
+]);
 const TokenError = z.looseObject({ error: z.string() });
 type Code = Extract<Classification, { kind: 'error' }>['error']['code'];
 
@@ -38,6 +43,8 @@ const byCode = new Map<string, Meaning>([
   ['DUPLICATE_DATA', ['duplicate', messages.duplicate]],
   ['ID_ALREADY_CONVERTED', conflict],
   ['ALREADY_MODIFIED', conflict],
+  // A notification channel that is closed or has expired. No page states this answer: it was seen in an account.
+  ['NOT_SUBSCRIBED', ['not_found', messages.missing]],
   ['NO_PERMISSION', permission],
   ['OAUTH_SCOPE_MISMATCH', permission],
   ['AUTHORIZATION_FAILED', permission],
@@ -52,9 +59,7 @@ const byStatus = new Map<number, Meaning>([
 
 function failureOf(response: HttpResponse): Failure {
   const parsed = parseJson(response.bodyText, ErrorBody);
-  if (!parsed.ok) return {};
-  const inner = z.tuple([Failure]).safeParse(parsed.value.data);
-  return inner.success ? inner.data[0] : (Failure.safeParse(parsed.value).data ?? {});
+  return parsed.ok ? parsed.value : {};
 }
 
 function diagnosticOf({ code, message }: Failure) {

@@ -106,6 +106,14 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   comes back in the body. A channel lasts a week at most, and one hour when more is asked, so it is opened for a week less
   five minutes, and `endsAt` is the earliest expiry in the answer. Notes and pipelines have no notifications. A
   notification names no account, and gives the time it was sent and not the time of the change, so there is no `at`.
-- Unsettled for changes: whether the address keeps its query, which holds the id of the watch; the names of the operations
-  (the sample shows `insert`; an unknown one is read as an update); how a restored or merged record is reported; whether
-  `users.all`, which only an example names, works; the answer to closing a channel that has expired.
+- What notifications send, seen in an account on 2026-12-27 with companies, a contact, a deal, leads, a task and a
+  meeting:
+  - The address keeps its query, which holds the id of the watch, and the body repeats it in `query_params`.
+  - The operations are `insert`, `update` and `delete`, one record per notification, within about 2 seconds.
+  - A record restored from the recycle bin sends an `update` of `Record_Status__s`, and so do the task and the meeting
+    that were deleted and restored with their company. So a restore is `updated`.
+  - A merge of two companies sends nothing within a minute, neither for the one that is gone nor for the one that is left.
+  - A converted lead sends an `update`, and the company and the contact it became an `insert` each.
+  - Closing a channel that is closed answers 400 `NOT_SUBSCRIBED`, which is `not_found`.
+- Unsettled for changes: a channel with `users.all` is opened, but whether a change of a user is reported has not been
+  seen; whether a merge of contacts, leads or deals is reported.

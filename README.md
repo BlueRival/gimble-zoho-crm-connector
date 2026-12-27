@@ -142,6 +142,8 @@ reported.
 
 - A channel lasts a week at most. Start a watch that `replaces` it before its `endsAt`.
 - Zoho does not say when a record changed, so a change has no `at`.
+- A merge of companies is not reported. Read the list of deleted records from time to time to find the ones that are gone.
+- A restored record and a converted lead are reported as updated.
 - A user who signed in before the connector asked for the notification scopes must sign in again.
 
 ## Not yet checked against a Zoho CRM organization
@@ -153,8 +155,6 @@ These are taken from the documentation, or are not stated in it, and no call to 
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
 - Whether a deleted note can be restored.
-- The names of the operations in a notification, whether changes of users are reported, and how a restored or merged
-  record is reported.
-- Whether closing a notification channel that has expired is an error.
+- Whether changes of users are reported, and merges of contacts, leads and deals.
 
 Home page: https://bluerival.com/oss/gimble/zoho-crm
