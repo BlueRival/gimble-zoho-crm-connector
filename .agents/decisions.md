@@ -50,8 +50,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   reach 100,000 rows, so the cursor keeps the last timestamp and id and starts a new query from there
   (`modifiedSince: reliable`). `get` uses the record endpoint.
 - Deletes: the deleted-records endpoint with `If-Modified-Since`; entries stay 60 days (recycle bin) or 120 days
-  (permanent). A record merged into another is gone, but the list of deleted records never names it (seen on
-  2026-12-27), so `mergedInto` is never given and a merge cannot be found.
+  (permanent). A company merged into another is in the list at once, as `permanent`, with no name and without the id
+  of the one that is left, so `mergedInto` is never given (seen on 2026-12-27).
 - Search: names (companies and deals), `Email` and `Website` with COQL, which sees a record as soon as it is written.
   The vendor has no search of users, so a search page of users is one page of the user list with only the exact email
   addresses kept. Phone numbers with the
