@@ -84,7 +84,7 @@ const startOf = (since: string | undefined) =>
 /** The criteria joined two by two, because a pair of brackets holds at most two. */
 function whereOf({ since, conditions = [] }: Selection, from: Position | undefined): string {
   const place = from === undefined ? startOf(since) : after(from);
-  return [...conditions, place].reduce((joined, next) => `(${joined}) and (${next})`);
+  return conditions.reduceRight((rest, condition) => `(${condition}) and (${rest})`, place);
 }
 
 function queryOf(selection: Selection, from: Position | undefined): string {

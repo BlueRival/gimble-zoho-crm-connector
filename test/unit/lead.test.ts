@@ -76,7 +76,7 @@ describe('leads', () => {
     expect(sent[0]?.query).toEqual({ converted: 'both' });
     expect(JSON.stringify(sent[1]?.body)).toContain('where (Converted__s is not null) and (Modified_Time >= ');
     expect(JSON.stringify(sent[2]?.body)).toContain(
-      "where ((Converted__s is not null) and (Email = 'ada@example.com')) and (id is not null)",
+      "where (Converted__s is not null) and ((Email = 'ada@example.com') and (id is not null))",
     );
     expect(sent[3]?.query).toMatchObject({ phone: '555-0100', converted: 'both' });
   });
