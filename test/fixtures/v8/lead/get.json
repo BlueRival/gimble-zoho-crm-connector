@@ -6,7 +6,10 @@
   },
   "request": {
     "method": "GET",
-    "url": "https://www.zohoapis.eu/crm/v8/Leads/3652397000000649040"
+    "url": "https://www.zohoapis.eu/crm/v8/Leads/3652397000000649040",
+    "query": {
+      "converted": "both"
+    }
   },
   "responses": [
     {

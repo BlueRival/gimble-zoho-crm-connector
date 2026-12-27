@@ -65,7 +65,8 @@ export interface Selection {
   readonly operation: string;
   readonly columns: readonly string[];
   readonly since?: string;
-  readonly condition?: string;
+  /** Conditions that every row meets. */
+  readonly conditions?: readonly string[];
   readonly cursor?: string;
   readonly pageSize?: number;
 }
@@ -80,9 +81,10 @@ function after({ id, at }: Position): string {
 const startOf = (since: string | undefined) =>
   since === undefined ? 'id is not null' : `Modified_Time >= '${zohoTime(since)}'`;
 
-function whereOf({ since, condition }: Selection, from: Position | undefined): string {
+/** The criteria joined two by two, because a pair of brackets holds at most two. */
+function whereOf({ since, conditions = [] }: Selection, from: Position | undefined): string {
   const place = from === undefined ? startOf(since) : after(from);
-  return condition === undefined ? place : `(${condition}) and (${place})`;
+  return conditions.reduceRight((rest, condition) => `(${condition}) and (${rest})`, place);
 }
 
 function queryOf(selection: Selection, from: Position | undefined): string {

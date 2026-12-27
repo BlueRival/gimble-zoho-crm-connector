@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.6 - 2026-12-27
+
+- Fixed: converted leads can be read, listed and found.
+
 ## 0.0.5 - 2026-12-27
 
 - Fixed: lists of every object work with a real account.

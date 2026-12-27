@@ -29,6 +29,8 @@ export interface RecordKind<Unified, Changes> {
   readonly sent: (changes: Changes, view: View, clear: readonly string[]) => Outcome<JsonObject>;
   /** Fields a list always reads, whether or not the account lists them as fields. */
   readonly columns?: readonly string[];
+  /** What makes the vendor give the records it leaves out unless they are asked for. */
+  readonly everyRow?: { readonly condition: string; readonly query: Readonly<Record<string, string>> };
   /** Adds to the rows of a query what a query does not give. */
   readonly complete?: (ctx: CallContext, page: Page<Row>) => Promise<Outcome<Page<Row>>>;
 }
@@ -66,7 +68,7 @@ type Wanted = Pick<ListQuery, 'fields' | 'cursor' | 'pageSize' | 'modifiedSince'
 async function selected<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
-  { operation, fields, modifiedSince, ...rest }: Wanted & { readonly operation: string },
+  { operation, fields, modifiedSince, condition, ...rest }: Wanted & { readonly operation: string },
 ): Promise<Outcome<Page<Unified>>> {
   const every = await viewOf(ctx, kind.objectType);
   if (!every.ok) return every;
@@ -76,6 +78,7 @@ async function selected<Unified, Changes>(
     module: kind.module,
     operation: `${kind.objectType}.${operation}`,
     columns: [...(kind.columns ?? []), ...view.definitions.map(({ key }) => key)],
+    conditions: [kind.everyRow?.condition, condition].filter((text) => text !== undefined),
     ...(modifiedSince === undefined ? {} : { since: modifiedSince }),
   });
   const whole = page.ok && kind.complete !== undefined ? await kind.complete(ctx, page.value) : page;
@@ -91,7 +94,9 @@ async function get<Unified, Changes>(
   if (!zohoId.test(id)) return notFound();
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
-  const got = await readMaybe(ctx, request(ctx, `${kind.objectType}.get`, `${kind.module}/${id}`), OneRow);
+  const one = request(ctx, `${kind.objectType}.get`, `${kind.module}/${id}`);
+  const sent = kind.everyRow === undefined ? one : { ...one, query: kind.everyRow.query };
+  const got = await readMaybe(ctx, sent, OneRow);
   if (!got.ok) return got;
   if (got.value === undefined) return notFound();
   return { ok: true, value: kind.read(got.value.data[0], narrowed(view.value, fields)) };
@@ -194,7 +199,7 @@ async function byPhone<Unified, Changes>(
   if (!pageNumber.test(cursor)) return badPage();
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
-  const query = { phone, page: cursor, per_page: '200' };
+  const query = { phone, page: cursor, per_page: '200', ...kind.everyRow?.query };
   const sent = { ...request(ctx, `${kind.objectType}.search`, `${kind.module}/search`), query };
   const got = await readMaybe(ctx, sent, Rows);
   if (!got.ok) return got;

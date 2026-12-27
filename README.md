@@ -121,7 +121,8 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
 - Companies (accounts): list, get, create, update, delete, list deleted, and search by exact name or by domain.
 - Contacts: the same operations, with search by exact email or phone. A last name is required. A contact holds two email
   addresses and one phone number of each kind.
-- Leads: the same as contacts, and convert. A conversion always has a company, new or existing, so one without a company
+- Leads: the same as contacts, and convert. Converted leads are read, listed and found too, with what they became; Zoho
+  refuses to change one. A conversion always has a company, new or existing, so one without a company
   gets `unsupported`. A deal made by a conversion needs a close date; without a stage it starts in the first open stage.
 - Deals: list, get, create, update, delete, list deleted, and search by exact name. A deal links to one contact. Its outcome follows
   from its stage.
@@ -157,11 +158,8 @@ reported.
 
 These are taken from the documentation, or are not stated in it, and wait for the live tests:
 
-- The start and end Zoho keeps for an all-day meeting.
-- Whether a deal is read with the stored or the shown name of its stage. Both are understood.
 - Whether a deal can be put in a pipeline of a layout that is not the user's default one.
 - The answers a participant can give to a meeting.
-- Whether a lead can be converted without a company.
 - How Zoho marks merged records.
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
