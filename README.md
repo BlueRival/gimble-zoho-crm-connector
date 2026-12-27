@@ -87,27 +87,6 @@ revokes its refresh token.
 
 To receive changes, see [Changes](#changes).
 
-## Live test
-
-`npm run test:live` runs the connector checks against a real Zoho CRM organization. It is never part of
-`npm test` or CI. It reads these environment variables, and stops before any request when a required one is missing:
-
-| Variable                    | What it holds                                                                                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GIMBLE_ZOHO_CLIENT_ID`     | Required: the client id of your server-based client, in the US data center.                                                                                                                                         |
-| `GIMBLE_ZOHO_CLIENT_SECRET` | Required: its client secret.                                                                                                                                                                                        |
-| `GIMBLE_LIVE_SEED`          | Optional: the number that picks the test data. Each run logs the seed it used, so a failing run can be repeated.                                                                                                    |
-| `GIMBLE_LIVE_PROFILE`       | Optional: `hard` writes names with quotes and accents and empties every field that can be emptied.                                                                                                                  |
-| `GIMBLE_LIVE_RECORD`        | Optional: `1` saves every call of the run under `test/fixtures/`, without tokens and with the account replaced, for `npm test` to replay. Read the files before you commit them.                                    |
-| `GIMBLE_LIVE_ADDRESS`       | Optional: a public https address that forwards to `http://localhost:8766` on your machine, such as that of a tunnel. With it, the run also checks that the CRM reports the records it creates, updates and deletes. |
-
-The first run prints an address. Open it in a browser and sign in to the test account. The browser then returns to
-`http://localhost:8765/callback` on your machine, so add that address to the app at the CRM first. The run keeps the
-connection in `.env.connection`, which git ignores, and later runs use it without a sign-in. That file holds the
-credentials of the account. Delete it to sign in again.
-
-The run creates records and deletes them at the end. Use an account that holds nothing else.
-
 ## Request limits
 
 The connector paces requests to the limit of Zoho's Free edition, 5 at a time for an organization, and to 10 at a time
@@ -162,7 +141,7 @@ reported.
 
 ## Not yet checked against a Zoho CRM organization
 
-These are taken from the documentation, or are not stated in it, and wait for the live tests:
+These are taken from the documentation, or are not stated in it, and no call to the CRM has confirmed them:
 
 - Whether a deal can be put in a pipeline of a layout that is not the user's default one.
 - The answers a participant can give to a meeting.
