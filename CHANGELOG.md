@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.7 - 2026-12-27
+
+- Fixed: a rich text field is read in full. It was cut at about 500 characters.
+- Fixed: a rich text field is read and written as plain text, not as HTML.
+
 ## 0.0.6 - 2026-12-27
 
 - Fixed: converted leads can be read, listed and found.

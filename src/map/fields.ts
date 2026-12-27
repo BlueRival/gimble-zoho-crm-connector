@@ -1,6 +1,7 @@
 // How Zoho CRM fields become field definitions, written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/field-meta.html (data_type, pick_list_values, operation_type)
-import { FieldDefinition, type FieldType, type ObjectType } from '@gimble/server';
+import type { FieldType, ObjectType } from '@gimble/server';
+import { ConnectorField } from '@gimble/server/connector';
 import type { Field } from '../vendor/field.js';
 
 /** The fields of one module that back unified fields, by API name. */
@@ -88,10 +89,10 @@ const canWrite = ({ read_only: readOnly, operation_type: operations }: Field) =>
   readOnly !== true && !(operations?.api_create === false && operations.api_update === false);
 
 /** The field definition of one Zoho CRM field. */
-export function definitionOf(objectType: ObjectType, field: Field, unified: UnifiedFields): FieldDefinition {
+export function definitionOf(objectType: ObjectType, field: Field, unified: UnifiedFields): ConnectorField {
   const type = (canQuery(field) ? types.get(field.data_type) : undefined) ?? 'unsupported';
   const unifiedField = unified[field.api_name];
-  return FieldDefinition.parse({
+  return ConnectorField.parse({
     objectType,
     key: field.api_name,
     label: field.field_label,
@@ -101,6 +102,7 @@ export function definitionOf(objectType: ObjectType, field: Field, unified: Unif
     readOnly: !canWrite(field),
     ...limitsOf(field, type),
     ...choicesOf(field, type),
+    ...(field.textarea?.type === 'rich_text' ? { html: true } : {}),
     ...(unifiedField === undefined ? {} : { unifiedField }),
   });
 }

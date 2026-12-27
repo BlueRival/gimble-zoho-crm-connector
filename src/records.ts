@@ -18,6 +18,7 @@ import { classifyWrite, messages } from './classify.js';
 import { readMaybe, select } from './coql.js';
 import type { View } from './map/record.js';
 import { instantOf, zohoTime } from './map/time.js';
+import { withFullText } from './rich-text.js';
 import { type DeletedRow, DeletedRows, type Info, OneRow, type Row, Rows, Written, zohoId } from './vendor/record.js';
 
 /** One kind of record: the module that holds it and how it becomes a unified record and back. */
@@ -65,6 +66,16 @@ function narrowed(view: View, wanted: readonly FieldKey[] | undefined): View {
 /** What a list or a search reads. */
 type Wanted = Pick<ListQuery, 'fields' | 'cursor' | 'pageSize' | 'modifiedSince'> & { readonly condition?: string };
 
+/** The records of a page, with the whole text of their rich text fields. */
+async function unified<Unified, Changes>(
+  { objectType, module, read }: RecordKind<Unified, Changes>,
+  ctx: CallContext,
+  { page, view, operation }: { readonly page: Page<Row>; readonly view: View; readonly operation: string },
+): Promise<Outcome<Page<Unified>>> {
+  const rows = await withFullText(ctx, { module, view, operation: `${objectType}.${operation}` }, page.items);
+  return rows.ok ? { ok: true, value: { ...page, items: rows.value.map((row) => read(row, view)) } } : rows;
+}
+
 async function selected<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
@@ -82,8 +93,7 @@ async function selected<Unified, Changes>(
     ...(modifiedSince === undefined ? {} : { since: modifiedSince }),
   });
   const whole = page.ok && kind.complete !== undefined ? await kind.complete(ctx, page.value) : page;
-  if (!whole.ok) return whole;
-  return { ok: true, value: { ...whole.value, items: whole.value.items.map((row) => kind.read(row, view)) } };
+  return whole.ok ? unified(kind, ctx, { page: whole.value, view, operation }) : whole;
 }
 
 async function get<Unified, Changes>(
@@ -99,7 +109,14 @@ async function get<Unified, Changes>(
   const got = await readMaybe(ctx, sent, OneRow);
   if (!got.ok) return got;
   if (got.value === undefined) return notFound();
-  return { ok: true, value: kind.read(got.value.data[0], narrowed(view.value, fields)) };
+  const read = await unified(kind, ctx, {
+    page: { items: got.value.data },
+    view: narrowed(view.value, fields),
+    operation: 'get',
+  });
+  if (!read.ok) return read;
+  const [record] = read.value.items;
+  return record === undefined ? notFound() : { ok: true, value: record };
 }
 
 interface Edit<Changes> {
@@ -205,7 +222,8 @@ async function byPhone<Unified, Changes>(
   if (!got.ok) return got;
   if (got.value === undefined) return { ok: true, value: { items: [] } };
   const { data, info } = got.value;
-  return { ok: true, value: { items: data.map((row) => kind.read(row, view.value)), ...nextPage(cursor, info) } };
+  const page = { items: data, ...nextPage(cursor, info) };
+  return unified(kind, ctx, { page, view: view.value, operation: 'search' });
 }
 
 /** The handlers of one kind of record, with the operations named `<objectType>.<operation>`. */

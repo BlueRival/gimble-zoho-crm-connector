@@ -25,6 +25,8 @@ export const Field = z.looseObject({
   visible: z.boolean().nullish(),
   length: z.number().int().nullish(),
   decimal_place: z.number().int().nullish(),
+  /** Its type is `rich_text` for a field that holds HTML. */
+  textarea: z.looseObject({ type: z.string().nullish() }).nullish(),
   pick_list_values: z.array(Choice).nullish(),
   lookup: z.looseObject({ module: z.looseObject({ api_name: z.string().nullish() }).nullish() }).nullish(),
 });

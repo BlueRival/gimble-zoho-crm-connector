@@ -139,7 +139,10 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
   that place.
 - Notes: list, get, create, update and delete. Zoho lets only administrators list notes. A note belongs to one record,
   which cannot change. Notes cannot be listed by when they changed.
-- Every other field, standard or custom, is in `customFields`.
+- Every other field, standard or custom, is in `customFields`. Zoho keeps a rich text field as HTML: its value is that
+  text without the tags, and a write replaces the HTML, formatting included. Of a
+  converted lead Zoho gives only the first 500 characters or so of such a field. Zoho never keeps a checkbox empty, so
+  clearing it unchecks it.
 - Deleted records are listed for 60 days.
 - Settings: the home currency and time zone of the organization. An amount in another currency can be written only in an
   organization with several currencies.
