@@ -203,6 +203,76 @@ describe('calls', () => {
     expect(sent).toEqual([]);
   });
 
+  describe('custom fields', () => {
+    const area = (name: string) =>
+      definitionOf('call', Field.parse({ api_name: name, field_label: name, data_type: 'text' }), callUnified);
+    const own = {
+      ...cache,
+      definitions: async () => ({ ok: true as const, value: ['Out', 'In', 'Any', 'Loose'].map(area) }),
+    };
+    const section = (api_name: string, ...keys: string[]) => ({
+      api_name,
+      fields: keys.map((key) => ({ api_name: key })),
+    });
+    const sections = [
+      section('Call_Information__s', 'Any'),
+      section('Purpose_Of_Outgoing_Call__s', 'Out', 'Any'),
+      section('Reason_For_Incoming_Call__s', 'In'),
+    ];
+    const layouts = { layouts: [{ sections }, {}, { sections: [{ api_name: 'Empty' }] }] };
+    const given = (key: string) => ({ customFields: { [key]: { type: 'text', value: 'x' } } });
+    const made = { at, links: [lead], durationSeconds: 60 };
+
+    it.each([
+      ['outbound', 60, 'Out'],
+      ['inbound', 60, 'In'],
+      ['inbound', 0, 'Any'],
+      ['inbound', 60, 'Loose'],
+    ])('sends a field that an %s call of %i seconds keeps: %s', async (direction, durationSeconds, key) => {
+      const { http, sent } = fakeHttp([layouts, saved, { data: [call] }]);
+      const input = CallCreate.parse({ ...made, direction, durationSeconds, ...given(key) });
+      expect(await calls.create(callContext(http, own), input)).toMatchObject({ ok: true });
+      expect(sent[0]).toMatchObject({ query: { module: 'Calls' } });
+      expect(sent[1]?.body).toMatchObject({ value: { data: [{ [key]: 'x' }] } });
+    });
+
+    it.each([
+      ['outbound', 60, 'In'],
+      ['inbound', 60, 'Out'],
+      ['inbound', 0, 'In'],
+    ])('refuses a field that the CRM would drop from an %s call of %i seconds: %s', async (direction, length, key) => {
+      const { http, sent } = fakeHttp([layouts]);
+      const input = CallCreate.parse({ ...made, direction, durationSeconds: length, ...given(key) });
+      const got = await calls.create(callContext(http, own), input);
+      expect(got.ok ? 'ok' : got.error.issues?.[0]?.path).toBe(`customFields.${key}`);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('writes nothing when the layouts or the call cannot be read', async () => {
+      const made = CallCreate.parse({ at, links: [lead], durationSeconds: 60, direction: 'inbound', ...given('In') });
+      const odd = fakeHttp([{ layouts: 'odd' }]);
+      expect(codeOf(await calls.create(callContext(odd.http, own), made))).toBe('response_invalid');
+      const gone = fakeHttp([null]);
+      const changes = CallUpdate.parse(given('In'));
+      expect(codeOf(await calls.update(callContext(gone.http, own), id, { changes, options: {} }))).toBe('not_found');
+      expect([odd.sent.length, gone.sent.length]).toEqual([1, 1]);
+    });
+
+    it('checks an update against the direction of the call, and lets a clear through unchecked', async () => {
+      const { http, sent } = fakeHttp([{ data: [call] }, layouts]);
+      const got = await calls.update(callContext(http, own), id, {
+        changes: CallUpdate.parse(given('Out')),
+        options: {},
+      });
+      expect(got.ok ? 'ok' : got.error.issues?.[0]?.path).toBe('customFields.Out');
+      expect(sent).toHaveLength(2);
+      const open = fakeHttp([saved, { data: [call] }]);
+      const changes = CallUpdate.parse({ customFields: { Out: { type: 'clear' } } });
+      await calls.update(callContext(open.http, own), id, { changes, options: {} });
+      expect(open.sent[0]?.body).toEqual({ kind: 'json', value: { data: [{ Out: null }] } });
+    });
+  });
+
   it.each([
     ['the outcome of an outbound call', { held: 'Outbound', changes: { outcome: 'Interested' } }, 'Call_Result'],
     ['the length of an inbound call', { held: 'Inbound', changes: { durationSeconds: 90 } }, 'Call_Duration'],

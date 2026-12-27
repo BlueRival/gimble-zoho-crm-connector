@@ -14,17 +14,7 @@
         "objectType": "contact",
         "id": "3652397000000649020"
       }
-    ],
-    "customFields": {
-      "Region": {
-        "type": "enum",
-        "value": "north"
-      },
-      "Seats": {
-        "type": "number",
-        "value": "25"
-      }
-    }
+    ]
   },
   "request": {
     "method": "POST",
@@ -43,9 +33,7 @@
           "Call_Result": "Interested",
           "Who_Id": {
             "id": "3652397000000649020"
-          },
-          "Region": "north",
-          "Seats": 25
+          }
         }
       ]
     }

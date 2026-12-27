@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.8 - 2026-12-27
+
+- Fixed: a custom field of a call that Zoho CRM would drop without an error is refused, with the reason.
+
 ## 0.0.7 - 2026-12-27
 
 - Fixed: a rich text field is read in full. It was cut at about 500 characters.
