@@ -125,7 +125,12 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
   text without the tags, and a write replaces the HTML, formatting included. Of a
   converted lead Zoho gives only the first 500 characters or so of such a field. Zoho never keeps a checkbox empty, so
   clearing it unchecks it.
-- Deleted records are listed for 60 days.
+- Deleted records are listed for 60 days. A record that was merged into another is gone, but Zoho does not list it as
+  deleted, so a sync finds out only when it reads that record and gets `not_found`.
+- Records that changed meanwhile: every record has a `version`, the time of its last change. An update or a delete with an
+  older `expectedVersion` returns `conflict` and changes nothing. Zoho counts whole seconds, so a second change within
+  the same second is not noticed. For a delete the connector reads the time first, so neither is a change in the moment
+  between that and the delete.
 - Settings: the home currency and time zone of the organization. An amount in another currency can be written only in an
   organization with several currencies.
 
@@ -145,7 +150,6 @@ These are taken from the documentation, or are not stated in it, and no call to 
 
 - Whether a deal can be put in a pipeline of a layout that is not the user's default one.
 - The answers a participant can give to a meeting.
-- How Zoho marks merged records.
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
 - Whether a deleted note can be restored.

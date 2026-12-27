@@ -61,7 +61,7 @@ describe('an id that is not one of the vendor', () => {
       await meetings.get(ctx, strange, {}),
       await notes.get(ctx, strange),
       await notes.update(ctx, strange, edit),
-      await notes.delete(ctx, strange),
+      await notes.delete(ctx, strange, {}),
       await users.get?.(ctx, strange, {}),
       await convertLead(ctx, strange, convertInput({})),
     ];

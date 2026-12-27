@@ -50,15 +50,19 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   reach 100,000 rows, so the cursor keeps the last timestamp and id and starts a new query from there
   (`modifiedSince: reliable`). `get` uses the record endpoint.
 - Deletes: the deleted-records endpoint with `If-Modified-Since`; entries stay 60 days (recycle bin) or 120 days
-  (permanent). `mergedInto` is unsettled.
+  (permanent). A record merged into another is gone, but the list of deleted records never names it (seen on
+  2026-12-27), so `mergedInto` is never given and a merge cannot be found.
 - Search: names (companies and deals), `Email` and `Website` with COQL, which sees a record as soon as it is written.
   The vendor has no search of users, so a search page of users is one page of the user list with only the exact email
   addresses kept. Phone numbers with the
   search endpoint's `phone` parameter, which finds a number in any phone field however it is written, but misses
   records written a moment ago and needs the vendor's search scope as well. The exact value is always checked again.
   `searchConsistency: eventual`, for the phone search.
-- Concurrency: the vendor takes `If-Unmodified-Since` on update, but the error on a mismatch is not documented, so
-  `optimisticConcurrency: false` until a sandbox call proves it. Clearing a field sends `null`.
+- Concurrency: `optimisticConcurrency: true`. The version is `Modified_Time`, in whole seconds. An update sends it as
+  `If-Unmodified-Since`; seen in an account on 2026-12-27, an older time answers 412 `ALREADY_MODIFIED` for every module
+  and for notes. A delete takes no notice of that header, so a delete with a version reads the time first, and a change
+  in the moment between the two is not noticed. The composite call could do both in one, but needs a scope of its own,
+  so every user would have to sign in again. Clearing a field sends `null`.
 - Writes: at most 100 records per call; a `207` means some records failed, each with its own code.
 - Custom fields: the field metadata endpoint. The key is the field's API name. Type mapping: `text` text;
   `integer`, `bigint`, `decimal` number; `percent` percent; `currency` money; `boolean`; `date`; `datetime`;
@@ -74,11 +78,13 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `REQUIRED_PARAM_MISSING` are `validation_failed`. `DUPLICATE_DATA` is `duplicate`. `ID_ALREADY_CONVERTED` is
   `conflict`. `RECORD_LOCKED` and `NOT_APPROVED` are `rejected`. `NO_PERMISSION` and `OAUTH_SCOPE_MISMATCH`
   are `permission_denied`. `429` is `rate_limited`, or `quota_exhausted` when it is the daily budget.
-- Unsettled: the organization endpoint and its fields; the API domains of the CA, SA, JP, IN and AU data centers;
+- Unsettled: the API domains of the CA, SA, JP, IN and AU data centers;
   refresh request parameters and rotation; PKCE; Retry-After; how a daily-budget `429` differs from a concurrency
-  `429`; COQL's rules (required WHERE clause, field types it cannot select, date format); the `If-Unmodified-Since`
-  error; a deal in a layout that is not the default one;
-  merged records; search page size.
+  `429` (30 calls at once were all answered); the field types COQL cannot select; a deal in a layout that is not the
+  default one, which needs an account with two layouts.
+- Settled in an account on 2026-12-27: `GET /org` gives `iso_code`, `time_zone`, `zgid` and `mc_status` (whether the
+  organization has several currencies). A query without a `where` answers `SYNTAX_ERROR`, one with a `limit` over 2,000
+  `LIMIT_EXCEEDED`, and a time with fractions of a second `INVALID_QUERY`.
 
 - Seen in an account on 2026-12-27:
   - An all-day event sent from 00:00:00 to 23:59:59 is kept so. A query gives the stored name of a stage.

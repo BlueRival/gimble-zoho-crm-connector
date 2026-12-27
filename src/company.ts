@@ -14,7 +14,7 @@ import {
 import { containing, textCondition } from './coql.js';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { accountSent, companyOf } from './map/company.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 
 const handlers = recordHandlers<Company, CompanyUpdate>({
   objectType: 'company',
@@ -53,8 +53,8 @@ export const companies: ObjectHandler<Company, CompanyCreate, CompanyUpdate> = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
-  update: (ctx, id, { changes, options }) => handlers.update(ctx, id, { changes, clear: options.clear ?? [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
   search,
 };
@@ -64,7 +64,7 @@ export const companyFeatures: FeatureOf<'company'> = {
   searchFields: ['domain', 'name'],
   searchConsistency: 'immediate',
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   fields: {

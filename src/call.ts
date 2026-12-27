@@ -10,7 +10,7 @@ import { deletedWindowDays, maxLinks, readWrite, unreadable } from './features.j
 import { linkColumns } from './map/activity.js';
 import { checkCallFields, filledKeys } from './map/call-fields.js';
 import { callColumns, callOf, callSent, type CallWrite, kindOf, needsCurrent } from './map/call.js';
-import { recordHandlers, request } from './records.js';
+import { editOf, recordHandlers, request } from './records.js';
 import { Layouts } from './vendor/layout.js';
 
 const handlers = recordHandlers<Call, CallWrite>({
@@ -30,11 +30,7 @@ async function checkFields(ctx: CallContext, operation: string, write: CallWrite
   return got.ok ? checkCallFields(keys, kindOf(write), got.value.value) : got;
 }
 
-async function update(
-  ctx: CallContext,
-  id: RemoteId,
-  edit: { readonly changes: CallWrite; readonly clear: readonly string[] },
-) {
+async function update(ctx: CallContext, id: RemoteId, edit: ReturnType<typeof editOf<CallWrite>>) {
   const checked = await checkFields(ctx, 'call.update', edit.changes);
   return checked.ok ? handlers.update(ctx, id, edit) : checked;
 }
@@ -46,13 +42,14 @@ export const calls = {
     const checked = await checkFields(ctx, 'call.create', call);
     return checked.ok ? handlers.create(ctx, call) : checked;
   },
-  update: async (ctx, id, { changes, options }) => {
-    const clear = options.clear ?? [];
-    if (!needsCurrent(changes)) return handlers.update(ctx, id, { changes, clear });
+  update: async (ctx, id, given) => {
+    const edit = editOf(given);
+    const { changes } = edit;
+    if (!needsCurrent(changes)) return handlers.update(ctx, id, edit);
     const current = await handlers.get(ctx, id, []);
-    return current.ok ? update(ctx, id, { changes: { ...changes, current: current.value }, clear }) : current;
+    return current.ok ? update(ctx, id, { ...edit, changes: { ...changes, current: current.value } }) : current;
   },
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 } satisfies ObjectHandler<Call, CallCreate, CallUpdate>;
 
@@ -63,7 +60,7 @@ export const callFeatures: FeatureOf<'call'> = {
   modifiedSince: 'reliable',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   maxLinks,

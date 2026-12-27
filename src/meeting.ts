@@ -9,7 +9,7 @@ import { readMaybe } from './coql.js';
 import { deletedWindowDays, maxLinks, readWrite, unreadable } from './features.js';
 import { linkColumns } from './map/activity.js';
 import { meetingOf, meetingSent, type MeetingWrite, needsCurrent } from './map/meeting.js';
-import { recordHandlers, request } from './records.js';
+import { editOf, recordHandlers, request } from './records.js';
 import { type Row, Rows } from './vendor/record.js';
 
 const handlers = recordHandlers<Meeting, MeetingWrite>({
@@ -38,13 +38,16 @@ export const meetings = {
   list: (ctx: CallContext, query: ListQuery) => handlers.list(ctx, query),
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
-  update: async (ctx, id, { changes, options }) => {
-    const clear = options.clear ?? [];
-    if (!needsCurrent(changes)) return handlers.update(ctx, id, { changes, clear });
+  update: async (ctx, id, given) => {
+    const edit = editOf(given);
+    const { changes } = edit;
+    if (!needsCurrent(changes)) return handlers.update(ctx, id, edit);
     const current = await handlers.get(ctx, id, []);
-    return current.ok ? handlers.update(ctx, id, { changes: { ...changes, current: current.value }, clear }) : current;
+    return current.ok
+      ? handlers.update(ctx, id, { ...edit, changes: { ...changes, current: current.value } })
+      : current;
   },
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
 } satisfies ObjectHandler<Meeting, MeetingCreate, MeetingUpdate>;
 
@@ -55,7 +58,7 @@ export const meetingFeatures: FeatureOf<'meeting'> = {
   modifiedSince: 'reliable',
   searchFields: [],
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   maxLinks: { ...maxLinks, lead: 0 },

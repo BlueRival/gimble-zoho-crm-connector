@@ -20,6 +20,7 @@ import type { View } from './map/record.js';
 import { instantOf, zohoTime } from './map/time.js';
 import { withFullText } from './rich-text.js';
 import { type DeletedRow, DeletedRows, type Info, OneRow, type Row, Rows, Written, zohoId } from './vendor/record.js';
+import { checkVersion, onlyIf, versionOf } from './version.js';
 
 /** One kind of record: the module that holds it and how it becomes a unified record and back. */
 export interface RecordKind<Unified, Changes> {
@@ -35,6 +36,9 @@ export interface RecordKind<Unified, Changes> {
   /** Adds to the rows of a query what a query does not give. */
   readonly complete?: (ctx: CallContext, page: Page<Row>) => Promise<Outcome<Page<Row>>>;
 }
+
+/** Where records of a kind are. */
+type Place = Pick<RecordKind<never, never>, 'objectType' | 'module' | 'everyRow'>;
 
 export async function viewOf(ctx: CallContext, objectType: ObjectType): Promise<Outcome<View>> {
   const definitions = await ctx.fields.definitions(objectType);
@@ -73,7 +77,9 @@ async function unified<Unified, Changes>(
   { page, view, operation }: { readonly page: Page<Row>; readonly view: View; readonly operation: string },
 ): Promise<Outcome<Page<Unified>>> {
   const rows = await withFullText(ctx, { module, view, operation: `${objectType}.${operation}` }, page.items);
-  return rows.ok ? { ok: true, value: { ...page, items: rows.value.map((row) => read(row, view)) } } : rows;
+  return rows.ok
+    ? { ok: true, value: { ...page, items: rows.value.map((row) => ({ ...read(row, view), ...versionOf(row) })) } }
+    : rows;
 }
 
 async function selected<Unified, Changes>(
@@ -96,6 +102,16 @@ async function selected<Unified, Changes>(
   return whole.ok ? unified(kind, ctx, { page: whole.value, view, operation }) : whole;
 }
 
+/** The request that reads one record, whether or not the vendor leaves it out of what it gives. */
+function reading(
+  { objectType, module, everyRow }: Place,
+  ctx: CallContext,
+  { id, operation }: { readonly id: RemoteId; readonly operation: string },
+): HttpRequest {
+  const one = request(ctx, `${objectType}.${operation}`, `${module}/${id}`);
+  return everyRow === undefined ? one : { ...one, query: everyRow.query };
+}
+
 async function get<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
@@ -104,9 +120,7 @@ async function get<Unified, Changes>(
   if (!zohoId.test(id)) return notFound();
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
-  const one = request(ctx, `${kind.objectType}.get`, `${kind.module}/${id}`);
-  const sent = kind.everyRow === undefined ? one : { ...one, query: kind.everyRow.query };
-  const got = await readMaybe(ctx, sent, OneRow);
+  const got = await readMaybe(ctx, reading(kind, ctx, { id, operation: 'get' }), OneRow);
   if (!got.ok) return got;
   if (got.value === undefined) return notFound();
   const read = await unified(kind, ctx, {
@@ -124,32 +138,40 @@ interface Edit<Changes> {
   readonly clear: readonly string[];
   /** The record to change, or none for a new one. */
   readonly id?: RemoteId;
+  /** The version the record must still have. */
+  readonly expectedVersion?: string | undefined;
 }
 
 /** The fields that hold a value: a new record has nothing to empty. */
 const filled = (body: JsonObject): JsonObject =>
   Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null));
 
+/** The request that creates a record, or changes the one with this id. */
+function saving(
+  { objectType, module }: Place,
+  ctx: CallContext,
+  { id, body }: { readonly id: RemoteId | undefined; readonly body: JsonObject },
+): HttpRequest {
+  const data = (row: JsonObject) => ({ kind: 'json', value: { data: [row] } }) as const;
+  return id === undefined
+    ? { ...request(ctx, `${objectType}.create`, module), method: 'POST', retrySafe: false, body: data(filled(body)) }
+    : { ...request(ctx, `${objectType}.update`, `${module}/${id}`), method: 'PUT', body: data(body) };
+}
+
 /** Creates or changes a record, and gives its id. */
 async function save<Unified, Changes>(
   kind: RecordKind<Unified, Changes>,
   ctx: CallContext,
-  { changes, clear, id }: Edit<Changes>,
+  { changes, clear, id, expectedVersion }: Edit<Changes>,
 ): Promise<Outcome<RemoteId>> {
   if (id !== undefined && !zohoId.test(id)) return notFound();
   const view = await viewOf(ctx, kind.objectType);
   if (!view.ok) return view;
   const body = kind.sent(changes, view.value, clear);
   if (!body.ok) return body;
-  const target =
-    id === undefined
-      ? ({ ...request(ctx, `${kind.objectType}.create`, kind.module), method: 'POST', retrySafe: false } as const)
-      : ({ ...request(ctx, `${kind.objectType}.update`, `${kind.module}/${id}`), method: 'PUT' } as const);
-  const sent: HttpRequest = {
-    ...target,
-    body: { kind: 'json', value: { data: [id === undefined ? filled(body.value) : body.value] } },
-  };
-  const got = await ctx.http.json(sent, Written, classifyWrite);
+  const sent = onlyIf(saving(kind, ctx, { id, body: body.value }), expectedVersion);
+  if (!sent.ok) return sent;
+  const got = await ctx.http.json(sent.value, Written, classifyWrite);
   return got.ok ? { ok: true, value: got.value.value.data[0].details.id } : got;
 }
 
@@ -163,8 +185,14 @@ async function write<Unified, Changes>(
   return saved.ok ? get(kind, ctx, { id: saved.value }) : saved;
 }
 
-async function remove(kind: { objectType: ObjectType; module: string }, ctx: CallContext, id: RemoteId) {
+async function remove(
+  kind: Place,
+  ctx: CallContext,
+  { id, expectedVersion }: { readonly id: RemoteId; readonly expectedVersion: string | undefined },
+) {
   if (!zohoId.test(id)) return notFound();
+  const same = await checkVersion(ctx, reading(kind, ctx, { id, operation: 'delete' }), expectedVersion);
+  if (!same.ok) return same;
   const sent = { ...request(ctx, `${kind.objectType}.delete`, `${kind.module}/${id}`), method: 'DELETE' } as const;
   const done = await ctx.http.text(sent, classifyWrite);
   return done.ok ? ({ ok: true, value: undefined } as const) : done;
@@ -237,7 +265,19 @@ export function recordHandlers<Unified, Changes>(kind: RecordKind<Unified, Chang
     create: (ctx: CallContext, changes: Changes) => write(kind, ctx, { changes, clear: [] }),
     update: (ctx: CallContext, id: RemoteId, edit: Omit<Edit<Changes>, 'id'>) => write(kind, ctx, { ...edit, id }),
     save: (ctx: CallContext, edit: Edit<Changes>) => save(kind, ctx, edit),
-    remove: (ctx: CallContext, id: RemoteId) => remove(kind, ctx, id),
+    remove: (ctx: CallContext, id: RemoteId, { expectedVersion }: { readonly expectedVersion?: string }) =>
+      remove(kind, ctx, { id, expectedVersion }),
     listDeleted: (ctx: CallContext, query: DeletedQuery) => listDeleted(kind, ctx, query),
   };
+}
+
+/** The part of an update that every module takes the same way. */
+export const editOf = <Changes>({ changes, options }: Given<Changes>): Edit<Changes> => ({
+  changes,
+  clear: options.clear ?? [],
+  expectedVersion: options.expectedVersion,
+});
+interface Given<Changes> {
+  readonly changes: Changes;
+  readonly options: { readonly clear?: readonly string[]; readonly expectedVersion?: string };
 }
