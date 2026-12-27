@@ -11,6 +11,7 @@ import { Call, type CallUpdate, type JsonObject } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Row } from '../vendor/record.js';
 import { activityUnified, baseOf, baseSent, linksSent } from './activity.js';
+import { type CallKind, filledKeys } from './call-fields.js';
 import type { UnifiedFields } from './fields.js';
 import {
   choice,
@@ -75,8 +76,14 @@ const twoDigits = (value: number) => String(value).padStart(2, '0');
 export type CallWrite = CallUpdate & { readonly current?: Call };
 
 /** Whether a write needs the call as it is: what can be written depends on its direction. */
-export const needsCurrent = ({ durationSeconds, outcome }: CallUpdate) =>
-  durationSeconds !== undefined || outcome !== undefined;
+export const needsCurrent = ({ durationSeconds, outcome, customFields }: CallUpdate) =>
+  durationSeconds !== undefined || outcome !== undefined || filledKeys(customFields).length > 0;
+
+/** The kind of the call that a write makes or changes. */
+export function kindOf({ direction, durationSeconds, current }: CallWrite): CallKind {
+  if ((direction ?? current?.direction) !== 'inbound') return 'outbound';
+  return (durationSeconds ?? current?.durationSeconds) === 0 ? 'missed' : 'inbound';
+}
 
 const lengthOf = (seconds: number) => `${twoDigits(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
 

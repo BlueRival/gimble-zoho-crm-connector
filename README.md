@@ -134,7 +134,10 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
   to a meeting sends no invitations.
 - The direction and links of a call cannot change. A call that has taken place needs a length of less than 24 hours, and
   one that is still ahead has none. An inbound call of no length is a missed one. Zoho keeps the outcome of outbound calls
-  only, so another one with an outcome gets `validation_failed`.
+  only, so another one with an outcome gets `validation_failed`. A custom field of a call is for outgoing calls or for
+  incoming ones, by the section of the call layout it is in, and Zoho drops it from any other call. The connector refuses
+  such a write with `validation_failed` and names the field. A missed call keeps none of these fields. A write of a custom
+  field costs one more request, for the layouts.
 - An address of a kind the record has no place for is kept in the first free place, and is read back with the kind of
   that place.
 - Notes: list, get, create, update and delete. Zoho lets only administrators list notes. A note belongs to one record,
