@@ -1,4 +1,4 @@
-import { LeadConvert, LeadUpdate, RemoteId } from '@gimble/server';
+import { Instant, LeadConvert, LeadUpdate, RemoteId } from '@gimble/server';
 import { type FieldCache, type Outcome, TenantSettings } from '@gimble/server/connector';
 import { describe, expect, it } from 'vitest';
 import { leads } from '../../src/lead.js';
@@ -29,9 +29,9 @@ const lead = {
 const codeOf = <T>(got: Outcome<T>) => (got.ok ? 'ok' : got.error.code);
 
 function all() {
-  const { get, list, update, convert } = leads;
-  if (!get || !list || !update || !convert) throw new Error('an operation is missing');
-  return { get, list, update, convert };
+  const { get, list, update, convert, search } = leads;
+  if (!get || !list || !update || !convert || !search) throw new Error('an operation is missing');
+  return { get, list, update, convert, search };
 }
 const handlers = all();
 const details = {
@@ -64,6 +64,21 @@ describe('leads', () => {
     const { http, sent } = fakeHttp([{ data: [lead] }]);
     await handlers.list(callContext(http, cache), {});
     expect(JSON.stringify(sent[0]?.body)).toContain('Converted__s');
+  });
+
+  it('asks for converted leads too, which the vendor leaves out of a get, a query and a search otherwise', async () => {
+    const { http, sent } = fakeHttp([{ data: [lead] }, { data: [lead] }, { data: [lead] }, { data: [lead] }]);
+    const ctx = callContext(http, cache);
+    await handlers.get(ctx, id, {});
+    await handlers.list(ctx, { modifiedSince: Instant.parse('2026-01-01T00:00:00Z') });
+    await handlers.search(ctx, { field: 'email', value: 'ada@example.com' });
+    await handlers.search(ctx, { field: 'phone', value: '555-0100' });
+    expect(sent[0]?.query).toEqual({ converted: 'both' });
+    expect(JSON.stringify(sent[1]?.body)).toContain('where (Converted__s is not null) and (Modified_Time >= ');
+    expect(JSON.stringify(sent[2]?.body)).toContain(
+      "where ((Converted__s is not null) and (Email = 'ada@example.com')) and (id is not null)",
+    );
+    expect(sent[3]?.query).toMatchObject({ phone: '555-0100', converted: 'both' });
   });
 
   it('sends a new status', async () => {

@@ -26,7 +26,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Objects:
   - user: `users`, read only; every user, the inactive ones included, with the type `AllUsers`.
   - company: `Accounts`. contact: `Contacts`; `companyId` from the `Account_Name` lookup.
-  - lead: `Leads`. `converted` from `Converted__s`; ids of the converted records from the convert fields.
+  - lead: `Leads`. `converted` from `Converted__s`; ids of the converted records from the convert fields. A get and a search
+    ask with `converted=both`, and every query has `Converted__s is not null` in its criteria: without them the vendor
+    leaves converted leads out.
   - lead convert: declared, one call. `existing` contact and company map to the vendor's `Contacts` and `Accounts`
     ids; `create` lets the vendor create them. `company: none` is `unsupported` (unsettled whether the vendor allows
     it). The vendor needs a close date on the deal, so a `deal` without `closeDate` is `validation_failed`.
@@ -75,10 +77,13 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Unsettled: the organization endpoint and its fields; the API domains of the CA, SA, JP, IN and AU data centers;
   refresh request parameters and rotation; PKCE; Retry-After; how a daily-budget `429` differs from a concurrency
   `429`; COQL's rules (required WHERE clause, field types it cannot select, date format); the `If-Unmodified-Since`
-  error; the times of an all-day event; a deal in a layout that is not the default one;
-  converting without a company; merged records; search page size.
+  error; a deal in a layout that is not the default one;
+  merged records; search page size.
 
 - Seen in an account on 2026-12-27:
+  - An all-day event sent from 00:00:00 to 23:59:59 is kept so. A query gives the stored name of a stage.
+  - Converting a lead with neither record named makes a contact, and an account when the lead has a company name. With no
+    company name there is no account. A converted lead cannot be changed (`INVALID_DATA`) and can be deleted.
   - A query refuses every field with `virtual_field: true` or `visible: false`, and `CTI_Entry` and `Participants`. It
     answers `Record_Status__s` with a code and `Reminder` with a time, though both are picklists. All of these are
     `unsupported`, so no query names them.

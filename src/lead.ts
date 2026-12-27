@@ -1,5 +1,7 @@
 // Zoho CRM leads as unified leads. Written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (Last_Name is mandatory)
+// https://www.zoho.com/crm/developer/docs/api/v8/get-records.html (converted=both). That a search takes it too, and
+// that a query gives converted leads when its criteria name Converted__s, was seen in an account on 2026-12-27.
 import type { Lead, LeadUpdate } from '@gimble/server';
 import type { FeatureOf, LeadHandler } from '@gimble/server/connector';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
@@ -14,6 +16,8 @@ const handlers = recordHandlers<Lead, LeadUpdate>({
   read: leadOf,
   sent: leadSent,
   columns: leadColumns,
+  // Without these the vendor gives only the leads that are not converted.
+  everyRow: { condition: 'Converted__s is not null', query: { converted: 'both' } },
 });
 
 export const leads: LeadHandler = {
