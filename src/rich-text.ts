@@ -23,7 +23,8 @@ const inGroups = <T>(items: readonly T[], size: number): readonly (readonly T[])
 
 /**
  * The rows with the whole text of their rich text fields. Zoho cuts a text at the end of a word, so its length does not
- * tell whether it was cut: every row that holds one is looked up.
+ * tell whether it was cut: every row that holds one is looked up. The endpoint leaves out converted leads and takes no
+ * parameter that asks for them, so theirs stay cut. No update can change such a lead.
  */
 export async function withFullText(
   ctx: CallContext,
