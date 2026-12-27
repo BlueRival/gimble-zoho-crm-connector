@@ -248,6 +248,16 @@ describe('calls', () => {
       expect(sent).toHaveLength(1);
     });
 
+    it('writes nothing when the layouts or the call cannot be read', async () => {
+      const made = CallCreate.parse({ at, links: [lead], durationSeconds: 60, direction: 'inbound', ...given('In') });
+      const odd = fakeHttp([{ layouts: 'odd' }]);
+      expect(codeOf(await calls.create(callContext(odd.http, own), made))).toBe('response_invalid');
+      const gone = fakeHttp([null]);
+      const changes = CallUpdate.parse(given('In'));
+      expect(codeOf(await calls.update(callContext(gone.http, own), id, { changes, options: {} }))).toBe('not_found');
+      expect([odd.sent.length, gone.sent.length]).toEqual([1, 1]);
+    });
+
     it('checks an update against the direction of the call, and lets a clear through unchecked', async () => {
       const { http, sent } = fakeHttp([{ data: [call] }, layouts]);
       const got = await calls.update(callContext(http, own), id, {
