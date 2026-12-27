@@ -75,6 +75,10 @@ const oneEach = (things: string, kinds: readonly string[], noun: string) =>
   `This CRM keeps one ${things} of each of these kinds on ${noun}: ${kinds.join(', ')}. ` +
   'Give at most one of each, and no other kind.';
 
+const tooMany = (kinds: readonly string[], noun: string) =>
+  `This CRM keeps these addresses on ${noun}: ${kinds.join(', ')}. ` +
+  `Give at most ${String(kinds.length)}, each of a different kind.`;
+
 /** The phone fields to send. Every kind the list leaves out is emptied. */
 export function phonesSent(phones: readonly PhoneNumber[] | undefined, points: Points, view: View): Part {
   if (phones === undefined) return { ok: true, value: {} };
@@ -97,12 +101,22 @@ function addressFields(parts: AddressParts, address: Partial<Address>): JsonObje
   return Object.fromEntries(parts.map((part, index) => [part, values[index] ?? null]));
 }
 
+/** The addresses by the place that keeps each. One of a kind without a place goes to the first free one. */
+function placesOf(addresses: readonly Address[], kinds: readonly string[]) {
+  const free = kinds.filter((kind) => addresses.every((address) => address.kind !== kind));
+  const other = addresses.filter(({ kind }) => !kinds.includes(kind));
+  const found = new Map(addresses.filter(({ kind }) => kinds.includes(kind)).map((address) => [address.kind, address]));
+  const moved = other.map((address, index) => [free[index] ?? '', address] as const);
+  const all = new Map<string, Address>([...found, ...moved]);
+  return all.size === addresses.length && !all.has('') ? all : undefined;
+}
+
 /** The address fields to send. Every kind the list leaves out is emptied. */
 export function addressesSent(addresses: readonly Address[] | undefined, points: Points, view: View): Part {
   if (addresses === undefined) return { ok: true, value: {} };
   const kinds = Object.keys(points.addresses);
-  const found = oneOfEach(addresses, kinds);
-  if (found === undefined) return invalid('addresses', oneEach('address', kinds, points.noun));
+  const found = placesOf(addresses, kinds);
+  if (found === undefined) return invalid('addresses', tooMany(kinds, points.noun));
   const fields = Object.entries(points.addresses).flatMap(([kind, parts]) =>
     Object.entries(addressFields(parts, found.get(kind) ?? {})),
   );

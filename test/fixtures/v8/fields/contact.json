@@ -792,7 +792,8 @@
       "type": "number",
       "custom": true,
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "decimals": 0
     }
   ]
 }

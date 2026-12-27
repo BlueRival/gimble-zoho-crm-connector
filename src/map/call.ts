@@ -1,16 +1,19 @@
 // How Zoho CRM calls become unified calls and back, written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (Call_Type: Inbound, Outbound or Missed;
-// Call_Start_Time; Call_Duration "in HH:mm format")
-// https://help.zoho.com/portal/en/community/topic/kaizen-38-calls-api (Call_Duration "in the hh:mm format")
+// Call_Start_Time)
 // https://github.com/zoho/zohocrm-typescript-sdk-8.0, core/com/zoho/crm/api/record/field.ts (Call_Duration_in_seconds,
 // Call_Result)
-// The help pages for users write a duration in minutes and seconds, so the length is read from the field in seconds.
+// The developer pages give Call_Duration as HH:mm, but an account keeps it as minutes and seconds: `06:30` is 390
+// seconds and `90:00` is 5,400. It wants a length for every past call but a
+// missed one, less than 24 hours and for an inbound call more than none, and drops the result of a call that is not
+// outbound without saying so.
 import { Call, type CallUpdate, type JsonObject } from '@gimble/server';
 import type { Outcome } from '@gimble/server/connector';
 import type { Row } from '../vendor/record.js';
 import { activityUnified, baseOf, baseSent, linksSent } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
+  choice,
   clearedSent,
   currencySent,
   customSent,
@@ -60,35 +63,67 @@ export function callOf(record: Row, view: View): Call {
     ...entry('at', instantOf(text(record, 'Call_Start_Time')) ?? instantOf(text(record, 'Created_Time'))),
     ...entry('direction', directions.get(text(record, 'Call_Type') ?? '')),
     ...entry('durationSeconds', secondsOf(record)),
-    ...entry('outcome', text(record, 'Call_Result')),
+    ...entry('outcome', choice(record, 'Call_Result', view)),
   });
 }
 
+const daySeconds = 86_400;
+
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-function durationSent(seconds: number | undefined): Part {
+/** A write of a call, with the call as it is when the write changes its length or its outcome. */
+export type CallWrite = CallUpdate & { readonly current?: Call };
+
+/** Whether a write needs the call as it is: what can be written depends on its direction. */
+export const needsCurrent = ({ durationSeconds, outcome }: CallUpdate) =>
+  durationSeconds !== undefined || outcome !== undefined;
+
+const lengthOf = (seconds: number) => `${twoDigits(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
+
+/** Whether the write turns an answered call into a missed one or back, which no update can do. */
+const changesAnswered = (seconds: number, current: Call | undefined) =>
+  current?.direction === 'inbound' && (seconds === 0) !== ((current.durationSeconds ?? 0) === 0);
+
+function durationSent({ durationSeconds: seconds, current }: CallWrite): Part {
   if (seconds === undefined) return { ok: true, value: {} };
-  if (seconds % 60 !== 0 || seconds === 0) {
-    return invalid('durationSeconds', 'This CRM keeps the length of a call in whole minutes, from one minute up.');
+  if (seconds >= daySeconds) {
+    return invalid('durationSeconds', 'This CRM keeps calls of less than 24 hours. Send a shorter one.');
   }
-  const minutes = seconds / 60;
-  return { ok: true, value: { Call_Duration: `${twoDigits(Math.floor(minutes / 60))}:${twoDigits(minutes % 60)}` } };
+  if (changesAnswered(seconds, current)) {
+    return invalid(
+      'durationSeconds',
+      'An inbound call of no length is a missed one, and an update cannot change that.',
+    );
+  }
+  return { ok: true, value: { Call_Duration: lengthOf(seconds) } };
+}
+
+function outcomeSent({ outcome, direction, current }: CallWrite): Part {
+  if (outcome === undefined) return { ok: true, value: {} };
+  if ((direction ?? current?.direction) !== 'inbound') return { ok: true, value: { Call_Result: outcome } };
+  return invalid('outcome', 'This CRM keeps the outcome of outbound calls only. Leave it out, or put it in the body.');
+}
+
+/** An inbound call of no length is a missed one: the vendor refuses it as an answered one. */
+function typeSent({ direction, durationSeconds }: CallWrite) {
+  if (direction === undefined) return undefined;
+  return direction === 'inbound' && durationSeconds === 0 ? 'Missed' : types[direction];
 }
 
 /** The call fields to send for a create or an update of a call. The fields to clear are emptied first. */
-export function callSent(changes: CallUpdate, view: View, clear: readonly string[]): Outcome<JsonObject> {
-  const { subject, at, direction, outcome } = changes;
+export function callSent(changes: CallWrite, view: View, clear: readonly string[]): Outcome<JsonObject> {
+  const { subject, at } = changes;
   const plain = {
     ...entry('Subject', subject),
     ...baseSent(changes),
-    ...entry('Call_Type', direction === undefined ? undefined : types[direction]),
+    ...entry('Call_Type', typeSent(changes)),
     ...entry('Call_Start_Time', at === undefined ? undefined : zohoTime(at)),
-    ...entry('Call_Result', outcome),
   };
   return joinParts([
     { ok: true, value: clearedSent(callUnified, clear, view) },
     { ok: true, value: plain },
-    durationSent(changes.durationSeconds),
+    durationSent(changes),
+    outcomeSent(changes),
     linksSent(changes.links),
     customSent(changes.customFields, view),
     currencySent(view, [], changes.customFields),

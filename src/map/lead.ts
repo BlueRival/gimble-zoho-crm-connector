@@ -9,7 +9,17 @@ import type { Row } from '../vendor/record.js';
 import { emailFields, emailsOf, emailsSent } from './contact.js';
 import type { UnifiedFields } from './fields.js';
 import { addressesOf, addressesSent, phonesOf, phonesSent, type Points, pointsUnified } from './points.js';
-import { clearedSent, currencySent, customSent, entry, joinParts, readCustom, text, type View } from './record.js';
+import {
+  choice,
+  clearedSent,
+  currencySent,
+  customSent,
+  entry,
+  joinParts,
+  readCustom,
+  text,
+  type View,
+} from './record.js';
 import { instantOf } from './time.js';
 import { linkedId } from './values.js';
 
@@ -68,8 +78,8 @@ export function leadOf(record: Row, view: View): Lead {
     ...entry('title', text(record, 'Designation')),
     ...entry('companyName', text(record, 'Company')),
     ...entry('website', text(record, 'Website')),
-    ...entry('source', text(record, 'Lead_Source')),
-    ...entry('leadStatus', text(record, 'Lead_Status')),
+    ...entry('source', choice(record, 'Lead_Source', view)),
+    ...entry('leadStatus', choice(record, 'Lead_Status', view)),
     ...entry('ownerId', linkedId(record['Owner'])),
     ...conversionOf(record),
     emails: emailsOf(record),

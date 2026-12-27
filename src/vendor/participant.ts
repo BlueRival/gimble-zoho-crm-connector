@@ -6,8 +6,8 @@ import { z } from 'zod';
 const Participant = z.looseObject({
   /** `contact`, `lead`, `user` or `email`. */
   type: z.string(),
-  /** The id of the record, or the address of an email participant. */
-  participant: z.string(),
+  /** The id of the record. An email participant has none, and holds its address in `Email`. */
+  participant: z.string().nullish(),
   Email: z.string().nullish(),
   name: z.string().nullish(),
   status: z.string().nullish(),

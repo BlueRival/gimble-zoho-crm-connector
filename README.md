@@ -129,8 +129,13 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
   A pipeline of a layout that is not in use is archived.
 - Tasks, calls and meetings (Zoho's events): list, get, create, update, delete and list deleted. Each links to at most one
   contact, and to at most one company, deal or lead; a meeting does not link to a lead. A task that is done has the
-  status Completed. A task's due date has no time. The length of a call is written in whole minutes. The direction of a
-  call cannot change. Adding attendees to a meeting sends no invitations.
+  status Completed. A task's due date has no time. Without a priority, a task gets the normal one. Adding attendees
+  to a meeting sends no invitations.
+- The direction and links of a call cannot change. A call that has taken place needs a length of less than 24 hours, and
+  one that is still ahead has none. An inbound call of no length is a missed one. Zoho keeps the outcome of outbound calls
+  only, so another one with an outcome gets `validation_failed`.
+- An address of a kind the record has no place for is kept in the first free place, and is read back with the kind of
+  that place.
 - Notes: list, get, create, update and delete. Zoho lets only administrators list notes. A note belongs to one record,
   which cannot change. Notes cannot be listed by when they changed.
 - Every other field, standard or custom, is in `customFields`.
@@ -152,10 +157,7 @@ reported.
 
 These are taken from the documentation, or are not stated in it, and wait for the live tests:
 
-- The unit of a call's length. The API documentation says hours and minutes, and the help pages for users say minutes and
-  seconds. The connector writes hours and minutes, and reads the length from the field in seconds.
 - The start and end Zoho keeps for an all-day meeting.
-- Whether a query may ask for the company, deal and lead of an activity at once.
 - Whether a deal is read with the stored or the shown name of its stage. Both are understood.
 - Whether a deal can be put in a pipeline of a layout that is not the user's default one.
 - The answers a participant can give to a meeting.

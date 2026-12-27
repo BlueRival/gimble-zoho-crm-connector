@@ -28,6 +28,8 @@ const types = new Map<string, FieldType>([
   ['userlookup', 'user'],
 ]);
 const lengthTypes: ReadonlySet<FieldType> = new Set(['text', 'textarea', 'email', 'phone', 'url']);
+/** The vendor's types that hold whole numbers only. */
+const wholeTypes: ReadonlySet<string> = new Set(['integer', 'bigint']);
 const decimalTypes: ReadonlySet<FieldType> = new Set(['number', 'percent', 'money']);
 /** The modules that are unified objects. */
 const targets = new Map<string, ObjectType>([
@@ -37,19 +39,40 @@ const targets = new Map<string, ObjectType>([
   ['Deals', 'deal'],
 ]);
 
-function limitsOf({ length, decimal_place: decimals }: Field, type: FieldType) {
-  const limited = lengthTypes.has(type) && typeof length === 'number' && length > 0;
-  const scaled = decimalTypes.has(type) && typeof decimals === 'number' && decimals >= 0;
-  return { ...(limited ? { maxLength: length } : {}), ...(scaled ? { decimals } : {}) };
+/**
+ * Fields a query refuses, or answers with something other than their type says: Record_Status__s with a code, and
+ * Reminder with a time, in place of an option. Nothing in their metadata says so. Seen in an account.
+ */
+const notQueried: ReadonlySet<string> = new Set(['CTI_Entry', 'Participants', 'Record_Status__s', 'Reminder']);
+
+/** Whether a query can read the field. One field it cannot read makes the whole query fail. */
+const canQuery = ({ api_name: name, virtual_field: virtual, visible }: Field) =>
+  virtual !== true && visible !== false && !notQueried.has(name);
+
+function scaleOf({ data_type: dataType, decimal_place: decimals }: Field, type: FieldType) {
+  if (!decimalTypes.has(type)) return {};
+  if (wholeTypes.has(dataType)) return { decimals: 0 };
+  return typeof decimals === 'number' && decimals >= 0 ? { decimals } : {};
 }
 
+function limitsOf(field: Field, type: FieldType) {
+  const { length } = field;
+  const limited = lengthTypes.has(type) && typeof length === 'number' && length > 0;
+  return { ...(limited ? { maxLength: length } : {}), ...scaleOf(field, type) };
+}
+
+/** What the vendor lists for no choice. A record that holds it reads as empty, so it is no option. */
+const noChoice = '-None-';
+
 const optionsOf = (values: NonNullable<Field['pick_list_values']>) =>
-  values.map(({ actual_value: key, display_value: label, type }, order) => ({
-    key,
-    label,
-    active: type !== 'unused',
-    order,
-  }));
+  values
+    .filter(({ actual_value: key }) => key !== noChoice)
+    .map(({ actual_value: key, display_value: label, type }, order) => ({
+      key,
+      label,
+      active: type !== 'unused',
+      order,
+    }));
 
 function targetOf(lookup: Field['lookup']) {
   const target = targets.get(lookup?.module?.api_name ?? '');
@@ -66,7 +89,7 @@ const canWrite = ({ read_only: readOnly, operation_type: operations }: Field) =>
 
 /** The field definition of one Zoho CRM field. */
 export function definitionOf(objectType: ObjectType, field: Field, unified: UnifiedFields): FieldDefinition {
-  const type = types.get(field.data_type) ?? 'unsupported';
+  const type = (canQuery(field) ? types.get(field.data_type) : undefined) ?? 'unsupported';
   const unifiedField = unified[field.api_name];
   return FieldDefinition.parse({
     objectType,

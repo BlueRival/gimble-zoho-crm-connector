@@ -8,6 +8,7 @@ import type { Row } from '../vendor/record.js';
 import { activityUnified, baseOf, baseSent, linksSent } from './activity.js';
 import type { UnifiedFields } from './fields.js';
 import {
+  choice,
   clearedSent,
   currencySent,
   customSent,
@@ -44,7 +45,7 @@ const priorityOf = new Map([
 /** The unified task of a task. */
 export function taskOf(record: Row, view: View): Task {
   const due = LocalDate.safeParse(text(record, 'Due_Date'));
-  const status = text(record, 'Status');
+  const status = choice(record, 'Status', view);
   return Task.parse({
     ...baseOf(record),
     customFields: readCustom(record, view),

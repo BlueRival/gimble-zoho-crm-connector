@@ -4,7 +4,7 @@
   "input": {
     "id": "3652397000000649060",
     "changes": {
-      "outcome": "Not interested"
+      "subject": "Second talk"
     },
     "options": {
       "clear": [
@@ -19,7 +19,7 @@
       "data": [
         {
           "Description": null,
-          "Call_Result": "Not interested"
+          "Subject": "Second talk"
         }
       ]
     }
@@ -56,10 +56,10 @@
         "data": [
           {
             "id": "3652397000000649060",
-            "Subject": "First talk",
+            "Subject": "Second talk",
             "Call_Type": "Outbound",
             "Call_Start_Time": "2026-02-02T10:00:00+01:00",
-            "Call_Duration": "00:05",
+            "Call_Duration": "05:00",
             "Call_Duration_in_seconds": 300,
             "Call_Result": "Not interested",
             "Description": null,

@@ -7,6 +7,7 @@ import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
 import { addressesOf, addressesSent, partsOf, phonesOf, phonesSent, type Points, pointsUnified } from './points.js';
 import {
+  choice,
   clearedSent,
   currencyOf,
   currencySent,
@@ -63,7 +64,7 @@ export function companyOf(record: Row, view: View): Company {
     name: text(record, 'Account_Name') ?? record.id,
     ...entry('website', website),
     ...entry('domain', website === undefined ? undefined : normalizeDomain(website)),
-    ...entry('industry', text(record, 'Industry')),
+    ...entry('industry', choice(record, 'Industry', view)),
     ...entry('description', text(record, 'Description')),
     ...figuresOf(record, view),
     ...entry('parentCompanyId', linkedId(record['Parent_Account'])),

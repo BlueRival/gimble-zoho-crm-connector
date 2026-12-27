@@ -10,6 +10,7 @@ import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
 import { onlyPipeline, outcomeOf } from './pipeline.js';
 import {
+  choice,
   clearedSent,
   currencyOf,
   currencySent,
@@ -83,7 +84,7 @@ export function dealOf(record: Row, view: View, stages: readonly StageChoice[]):
     ...entry('lostReason', text(record, 'Reason_For_Loss__s')),
     ...entry('companyId', linkedId(record['Account_Name'])),
     ...entry('ownerId', linkedId(record['Owner'])),
-    ...entry('source', text(record, 'Lead_Source')),
+    ...entry('source', choice(record, 'Lead_Source', view)),
     ...placeOf(record, view, stages),
     contactIds: contact === undefined ? [] : [contact],
     status: 'active',
