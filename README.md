@@ -125,8 +125,8 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
   text without the tags, and a write replaces the HTML, formatting included. Of a
   converted lead Zoho gives only the first 500 characters or so of such a field. Zoho never keeps a checkbox empty, so
   clearing it unchecks it.
-- Deleted records are listed for 60 days. A record that was merged into another is gone, but Zoho does not list it as
-  deleted, so a sync finds out only when it reads that record and gets `not_found`.
+- Deleted records are listed for 60 days. A record that was merged into another is listed as deleted too, without saying
+  which record it was merged into.
 - Records that changed meanwhile: every record has a `version`, the time of its last change. An update or a delete with an
   older `expectedVersion` returns `conflict` and changes nothing. Zoho counts whole seconds, so a second change within
   the same second is not noticed. For a delete the connector reads the time first, so neither is a change in the moment
@@ -142,6 +142,8 @@ reported.
 
 - A channel lasts a week at most. Start a watch that `replaces` it before its `endsAt`.
 - Zoho does not say when a record changed, so a change has no `at`.
+- A merge of companies is not reported. The company that is gone is in the list of deleted records.
+- A restored record and a converted lead are reported as updated.
 - A user who signed in before the connector asked for the notification scopes must sign in again.
 
 ## Not yet checked against a Zoho CRM organization
@@ -153,8 +155,6 @@ These are taken from the documentation, or are not stated in it, and no call to 
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
 - Whether a deleted note can be restored.
-- The names of the operations in a notification, whether changes of users are reported, and how a restored or merged
-  record is reported.
-- Whether closing a notification channel that has expired is an error.
+- Whether changes of users are reported, and merges of contacts, leads and deals.
 
 Home page: https://bluerival.com/oss/gimble/zoho-crm

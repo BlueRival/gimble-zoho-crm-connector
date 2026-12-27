@@ -42,6 +42,11 @@ describe('classify', () => {
     expect(code(status, vendor)).toBe(unified);
   });
 
+  it('reads a notification channel that is gone as not found', () => {
+    const got = classify(answer(400, { watch: [failure('NOT_SUBSCRIBED')] }));
+    expect(got).toMatchObject({ error: { code: 'not_found' }, diagnostic: { code: 'NOT_SUBSCRIBED' } });
+  });
+
   it('reads the code of the one record of a write', () => {
     const got = classify(answer(400, { data: [failure('DUPLICATE_DATA')] }));
     expect(got.kind === 'error' && got.error.code).toBe('duplicate');
