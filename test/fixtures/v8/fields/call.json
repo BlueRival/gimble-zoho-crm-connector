@@ -354,7 +354,8 @@
       "custom": false,
       "unifiedField": "durationSeconds",
       "required": false,
-      "readOnly": true
+      "readOnly": true,
+      "decimals": 0
     },
     {
       "objectType": "call",
@@ -474,7 +475,8 @@
       "type": "number",
       "custom": true,
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "decimals": 0
     }
   ]
 }

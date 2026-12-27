@@ -33,6 +33,10 @@ const account = [
   field('Phone', 'phone'),
   ...parts,
 ];
+const bothPlaces = [
+  ...account,
+  ...['Street', 'City', 'State', 'Code', 'Country'].map((part) => field(`Shipping_${part}`, 'text')),
+];
 const several = [...account, field('Currency', 'picklist', { pick_list_values: currencies })];
 
 const cacheOf = (own: readonly Field[]): FieldCache => ({
@@ -117,9 +121,23 @@ describe('phones and addresses', () => {
     ]);
   });
 
+  it('puts an address of a kind the record has no place for in the first free place', async () => {
+    const sentAs = async (...kinds: readonly string[]) => {
+      const addresses = kinds.map((kind, index) => ({ kind, city: `City ${String(index)}` }));
+      return JSON.stringify(await sentFor({ addresses }, bothPlaces));
+    };
+    expect(await sentAs('mailing')).toContain('"Billing_City":"City 0"');
+    expect(await sentAs('other', 'billing')).toContain('"Billing_City":"City 1"');
+    expect(await sentAs('other', 'billing')).toContain('"Shipping_City":"City 0"');
+  });
+
   it.each([
     ['two addresses of one kind', { addresses: [billing, billing] }, 'addresses'],
-    ['an address of a kind the record does not keep', { addresses: [{ ...billing, kind: 'other' }] }, 'addresses'],
+    [
+      'more addresses than the record keeps',
+      { addresses: [billing, { ...billing, kind: 'other' }, { ...billing, kind: 'mailing' }] },
+      'addresses',
+    ],
     ['a field the account does not have', { addresses: [{ kind: 'shipping', city: 'Berlin' }] }, 'addresses'],
     [
       'a phone of a kind the record does not keep',
@@ -176,5 +194,29 @@ describe('a new company', () => {
     const input = CompanyCreate.parse({ name: 'Example Co', addresses: [], phones: [] });
     await companies.create?.(callContext(http, cacheOf(account)), input);
     expect(sent[0]?.body).toEqual(body({ Account_Name: 'Example Co' }));
+  });
+});
+
+describe('the definition of a field', () => {
+  const of = (name: string, more: object = {}) =>
+    definitionOf('company', field(name, 'picklist', more), accountUnified);
+  const pick_list_values = ['-None-', 'Hot'].map((value) => ({
+    display_value: value,
+    actual_value: value,
+    type: 'used',
+  }));
+
+  it.each([
+    ['made from others', 'Billing_Address', { virtual_field: true }],
+    ['the user cannot see', 'Stage_Modified_Time', { visible: false }],
+    ['queries refuse without a mark', 'CTI_Entry', {}],
+    ['queries answer with a code', 'Record_Status__s', {}],
+  ])('is unsupported for one %s, so no query names it', (_, name, more) => {
+    expect(of(name, more).type).toBe('unsupported');
+  });
+
+  it('offers no option for no choice, and no decimals for a whole number', () => {
+    expect(of('Rating', { pick_list_values }).options?.map(({ key }) => key)).toEqual(['Hot']);
+    expect(definitionOf('company', field('Seats', 'integer'), accountUnified).decimals).toBe(0);
   });
 });

@@ -34,6 +34,23 @@ function referenceOf(value: JsonValue, definition: FieldDefinition) {
   return id === undefined ? undefined : { id, ...(objectType === undefined ? {} : { objectType }) };
 }
 
+/**
+ * The key of the option a record holds. The vendor keeps any text it is given: the key of an option, its label, or
+ * neither. A text that is neither has no key.
+ */
+export function optionKey({ options = [] }: FieldDefinition, held: JsonValue): string | undefined {
+  return (options.find(({ key }) => key === held) ?? options.find(({ label }) => label === held))?.key;
+}
+
+const Texts = z.array(z.string());
+
+/** The value of a field: of one with options, the keys of those the record holds. */
+function chosen(definition: FieldDefinition, held: JsonValue) {
+  if (definition.type === 'enum') return optionKey(definition, held);
+  if (definition.type !== 'multi_enum') return held;
+  return Texts.safeParse(held).data?.flatMap((each) => optionKey(definition, each) ?? []);
+}
+
 /** The value in the shape of a custom field value, which the parse below checks. */
 function candidate(definition: FieldDefinition, value: JsonValue, currency: CurrencyCode | undefined) {
   const { type } = definition;
@@ -51,7 +68,7 @@ function candidate(definition: FieldDefinition, value: JsonValue, currency: Curr
       return { type, value: linkedId(value) };
     default:
       // A type with no value variant, such as unsupported, fails the parse below and is left out.
-      return { type, value };
+      return { type, value: chosen(definition, value) };
   }
 }
 

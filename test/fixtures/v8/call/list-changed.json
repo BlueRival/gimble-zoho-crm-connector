@@ -22,7 +22,7 @@
             "Subject": "First talk",
             "Call_Type": "Outbound",
             "Call_Start_Time": "2026-02-02T10:00:00+01:00",
-            "Call_Duration": "00:05",
+            "Call_Duration": "05:00",
             "Call_Duration_in_seconds": 300,
             "Call_Result": "Interested",
             "Description": "Talked about prices",

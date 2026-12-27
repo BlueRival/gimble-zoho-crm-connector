@@ -15,7 +15,7 @@ import { CurrencyCode as Currency } from '@gimble/server';
 import { fail, type Outcome, type TenantSettings } from '@gimble/server/connector';
 import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
-import { readValue, writeValue } from './values.js';
+import { optionKey, readValue, writeValue } from './values.js';
 
 /** The field definitions and settings of the tenant that the mapping needs. */
 export interface View {
@@ -39,6 +39,13 @@ const valueAt = (record: Row, key: string): JsonValue | undefined =>
 export function text(record: Row, key: string): string | undefined {
   const value = valueAt(record, key);
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+/** The key of the option a field holds, or the text as it is when it is no option of the field. */
+export function choice(record: Row, key: string, { definitions }: View): string | undefined {
+  const held = text(record, key);
+  const definition = definitions.find((each) => each.key === key);
+  return held === undefined || definition === undefined ? held : (optionKey(definition, held) ?? held);
 }
 
 export function numberAt(record: Row, key: string): number | undefined {

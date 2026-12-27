@@ -1,10 +1,10 @@
 // How Zoho CRM events become unified meetings and back, written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (Event_Title, All_day, Start_DateTime,
-// End_DateTime; Participants by type and participant)
+// End_DateTime; Participants by type and participant. An account refuses an email participant without Email)
 // https://help.zoho.com/portal/en/community/topic/, page
 // kaizen-8-handling-recurrence-and-participants-in-the-events-module-via-api
-// (Venue; an email participant has the address as its participant; an update replaces the participants it does not
-// name; $send_notification false sends no invitations)
+// (Venue; `_delete: null` takes a participant away;
+// $send_notification false sends no invitations)
 // https://github.com/zoho/zohocrm-typescript-sdk-8.0, core/com/zoho/crm/api/record/participants.ts (Email, name,
 // status)
 // The times of an all-day event are not stated. They are sent as the first and the last minute of its days in the time
@@ -44,13 +44,15 @@ export const meetingUnified: UnifiedFields = {
 const responses = new Set(['accepted', 'declined', 'tentative']);
 const refTypes = new Set(['contact', 'lead', 'user']);
 
-function attendeeOf({ type, participant, Email: email, name, status }: Participant) {
-  const response = status?.toLowerCase() ?? '';
-  const address = email ?? (type === 'email' ? participant : undefined);
+const refOf = ({ type, participant }: Participant) =>
+  refTypes.has(type) && typeof participant === 'string' ? { objectType: type, id: participant } : undefined;
+
+function attendeeOf(held: Participant) {
+  const response = held.status?.toLowerCase() ?? '';
   return {
-    ...entry('email', address),
-    ...entry('name', name ?? undefined),
-    ...entry('ref', refTypes.has(type) ? { objectType: type, id: participant } : undefined),
+    ...entry('email', held.Email ?? undefined),
+    ...entry('name', held.name ?? undefined),
+    ...entry('ref', refOf(held)),
     ...entry('response', responses.has(response) ? response : undefined),
   };
 }
@@ -89,12 +91,15 @@ export function meetingOf(record: Row, view: View): Meeting {
   });
 }
 
-/** A write of a meeting, with the meeting as it is when the write changes its times. */
+/** A write of a meeting, with the meeting as it is when the write changes its times or its attendees. */
 export type MeetingWrite = MeetingUpdate & { readonly current?: Meeting };
 
 /** Whether a write changes when the meeting is. */
-export const changesTimes = (changes: MeetingUpdate) =>
+const changesTimes = (changes: MeetingUpdate) =>
   changes.startAt !== undefined || changes.endAt !== undefined || changes.allDay !== undefined;
+
+/** Whether a write needs the meeting as it is: for the times it leaves out, or the attendees it takes away. */
+export const needsCurrent = (changes: MeetingUpdate) => changesTimes(changes) || changes.attendees !== undefined;
 
 function allDaySent([start, end]: readonly [number, number], { settings }: View): Part {
   if (start % dayMs !== 0) return invalid('startAt', 'An all-day meeting starts at midnight UTC. Send such a start.');
@@ -135,10 +140,19 @@ function timesSent(changes: MeetingWrite, view: View): Part {
 
 function participantOf({ ref, email }: MeetingAttendee): JsonObject | undefined {
   if (ref !== undefined && refTypes.has(ref.objectType)) return { type: ref.objectType, participant: ref.id };
-  return email === undefined ? undefined : { type: 'email', participant: email };
+  return email === undefined ? undefined : { type: 'email', Email: email };
 }
 
-function attendeesSent(attendees: MeetingUpdate['attendees']): Part {
+const nameOf = ({ type, participant, Email: email }: JsonObject) => JSON.stringify([type, participant ?? email]);
+
+/** The attendees to take away. An update keeps every participant it does not name, so each is named with `_delete`. */
+function takenAway(current: Meeting | undefined, kept: readonly JsonObject[]): readonly JsonObject[] {
+  const names = new Set(kept.map(nameOf));
+  const held = (current?.attendees ?? []).map(participantOf).filter((each) => each !== undefined);
+  return held.filter((each) => !names.has(nameOf(each))).map((each) => ({ ...each, _delete: null }));
+}
+
+function attendeesSent({ attendees, current }: MeetingWrite): Part {
   if (attendees === undefined) return { ok: true, value: {} };
   const participants: JsonObject[] = [];
   for (const [index, attendee] of attendees.entries()) {
@@ -148,7 +162,10 @@ function attendeesSent(attendees: MeetingUpdate['attendees']): Part {
     }
     participants.push(participant);
   }
-  return { ok: true, value: { Participants: participants, $send_notification: false } };
+  return {
+    ok: true,
+    value: { Participants: [...participants, ...takenAway(current, participants)], $send_notification: false },
+  };
 }
 
 /** The event fields to send for a create or an update of a meeting. The fields to clear are emptied first. */
@@ -158,7 +175,7 @@ export function meetingSent(write: MeetingWrite, view: View, clear: readonly str
     { ok: true, value: clearedSent(meetingUnified, clear, view) },
     { ok: true, value: plain },
     timesSent(write, view),
-    attendeesSent(write.attendees),
+    attendeesSent(write),
     linksSent(write.links),
     customSent(write.customFields, view),
     currencySent(view, [], write.customFields),

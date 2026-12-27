@@ -37,7 +37,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     `Stage` field carry the forecast type and the probability of each stage (from the vendor's SDK), so a read of deals
     reads that field too.
   - task: `Tasks`; `done` is the status `Completed`. call: `Calls`; the length is read from the field in seconds and
-    written as hours and minutes. meeting: `Events`; a query does not give the participants, so a list reads them with a
+    written as minutes and seconds, which is what an account keeps although the API pages say hours and minutes. meeting: `Events`; a query does not give the participants, so a list reads them with a
     second request, and a write sends no invitations. email: not declared.
   - Links: `Who_Id` is a contact and `What_Id` any other record, with its module in `$se_module`. A list asks for the id
     of the record in `What_Id` per module (`'What_Id->Accounts.id'`), because a query does not name the module.
@@ -75,9 +75,21 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Unsettled: the organization endpoint and its fields; the API domains of the CA, SA, JP, IN and AU data centers;
   refresh request parameters and rotation; PKCE; Retry-After; how a daily-budget `429` differs from a concurrency
   `429`; COQL's rules (required WHERE clause, field types it cannot select, date format); the `If-Unmodified-Since`
-  error; the unit of `Call_Duration` (the API pages say hours and minutes, the help pages minutes and seconds); the
-  times of an all-day event; a query over three modules of `What_Id`; a deal in a layout that is not the default one;
+  error; the times of an all-day event; a deal in a layout that is not the default one;
   converting without a company; merged records; search page size.
+
+- Seen in an account on 2026-12-27:
+  - A query refuses every field with `virtual_field: true` or `visible: false`, and `CTI_Entry` and `Participants`. It
+    answers `Record_Status__s` with a code and `Reminder` with a time, though both are picklists. All of these are
+    `unsupported`, so no query names them.
+  - A picklist field keeps any text it is given: the actual value, the shown one, or neither. A read gives the key of the
+    option for either of the first two. `-None-` empties the field, so it is no option.
+  - A past call needs a length below 24 hours, and a future one is refused with a length. An inbound call of `00:00` is
+    refused; a missed one always has it. The result is kept for outbound calls only and dropped without an error, so the
+    connector refuses it. A call with a contact or lead must keep one, so the links are written on create only.
+  - An email participant is written with `Email`. An update keeps every participant it does not name; `_delete: null` on
+    one takes it away.
+  - A task without a priority gets `Normal`, so the priority cannot be cleared.
 
 - Changes: proof `watch`, with one notification channel for all the modules of a watch and the secret as its token, which
   comes back in the body. A channel lasts a week at most, and one hour when more is asked, so it is opened for a week less

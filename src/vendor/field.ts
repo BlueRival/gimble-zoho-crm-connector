@@ -19,6 +19,10 @@ export const Field = z.looseObject({
   field_read_only: z.boolean().nullish(),
   read_only: z.boolean().nullish(),
   operation_type: z.looseObject({ api_create: z.boolean().nullish(), api_update: z.boolean().nullish() }).nullish(),
+  /** True for a field made from others, such as a whole address. A query cannot name one. */
+  virtual_field: z.boolean().nullish(),
+  /** False for a field the signed-in user cannot see. A query cannot name one. */
+  visible: z.boolean().nullish(),
   length: z.number().int().nullish(),
   decimal_place: z.number().int().nullish(),
   pick_list_values: z.array(Choice).nullish(),

@@ -6,10 +6,10 @@ import type { Call, CallCreate, CallUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
 import { deletedWindowDays, maxLinks, readWrite, unreadable } from './features.js';
 import { linkColumns } from './map/activity.js';
-import { callColumns, callOf, callSent } from './map/call.js';
+import { callColumns, callOf, callSent, type CallWrite, needsCurrent } from './map/call.js';
 import { recordHandlers } from './records.js';
 
-const handlers = recordHandlers<Call, CallUpdate>({
+const handlers = recordHandlers<Call, CallWrite>({
   objectType: 'call',
   module: 'Calls',
   read: callOf,
@@ -21,7 +21,12 @@ export const calls = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
-  update: (ctx, id, { changes, options }) => handlers.update(ctx, id, { changes, clear: options.clear ?? [] }),
+  update: async (ctx, id, { changes, options }) => {
+    const clear = options.clear ?? [];
+    if (!needsCurrent(changes)) return handlers.update(ctx, id, { changes, clear });
+    const current = await handlers.get(ctx, id, []);
+    return current.ok ? handlers.update(ctx, id, { changes: { ...changes, current: current.value }, clear }) : current;
+  },
   delete: (ctx, id) => handlers.remove(ctx, id),
   listDeleted: handlers.listDeleted,
 } satisfies ObjectHandler<Call, CallCreate, CallUpdate>;
@@ -47,6 +52,7 @@ export const callFeatures: FeatureOf<'call'> = {
     durationSeconds: kept,
     outcome: readWrite,
     phone: unreadable,
-    links: required,
+    // A call that has a contact or a lead must keep one, so an update cannot take every link away.
+    links: { ...required, writable: 'create_only' },
   },
 };

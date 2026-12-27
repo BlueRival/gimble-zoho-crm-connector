@@ -424,7 +424,8 @@
       "custom": false,
       "unifiedField": "probability",
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "decimals": 0
     },
     {
       "objectType": "deal",
@@ -570,7 +571,8 @@
       "type": "number",
       "custom": true,
       "required": false,
-      "readOnly": false
+      "readOnly": false,
+      "decimals": 0
     }
   ]
 }

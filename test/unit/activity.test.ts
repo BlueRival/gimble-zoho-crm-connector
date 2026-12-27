@@ -1,5 +1,6 @@
 import {
   CallCreate,
+  CallUpdate,
   type FieldDefinition,
   MeetingCreate,
   MeetingUpdate,
@@ -30,7 +31,7 @@ const definitions = new Map<ObjectType, readonly FieldDefinition[]>([
     'task',
     [definitionOf('task', Field.parse(picklist('Status', ['-None-', 'Not Started', 'Completed'])), taskUnified)],
   ],
-  ['call', [definitionOf('call', Field.parse(picklist('Call_Result', ['Interested'])), callUnified)]],
+  ['call', [definitionOf('call', Field.parse(picklist('Call_Result', ['-None-', 'Interested'])), callUnified)]],
 ]);
 const cache: FieldCache = {
   definitions: async (objectType) => ({ ok: true, value: definitions.get(objectType) ?? [] }),
@@ -71,7 +72,7 @@ const meeting = {
   Venue: 'Berlin',
   Participants: [
     { type: 'contact', participant: contact.id, name: 'Ada Example', Email: 'ada@example.test', status: 'accepted' },
-    { type: 'email', participant: 'bo@example.test', Email: 'bo@example.test', status: 'not_known' },
+    { type: 'email', participant: null, Email: 'bo@example.test', name: null, status: 'not_known' },
   ],
 };
 const codeOf = <T>(got: Outcome<T>) => (got.ok ? 'ok' : got.error.code);
@@ -148,6 +149,8 @@ describe('tasks', () => {
 });
 
 describe('calls', () => {
+  const at = '2026-03-02T09:00:00Z';
+
   it('reads the length in seconds, and a missed call as inbound', async () => {
     const { http } = fakeHttp([{ data: [{ ...call, Call_Type: 'Missed' }] }]);
     const got = await calls.get(callContext(http, cache), id, {});
@@ -157,10 +160,15 @@ describe('calls', () => {
     });
   });
 
-  it('sends the length as hours and minutes', async () => {
+  it('sends the length as minutes and seconds', async () => {
     const { http, sent } = fakeHttp([saved, { data: [call] }]);
-    const at = '2026-03-02T09:00:00Z';
-    const input = CallCreate.parse({ at, direction: 'outbound', durationSeconds: 3900, links: [lead] });
+    const input = CallCreate.parse({
+      at,
+      direction: 'outbound',
+      durationSeconds: 3907,
+      outcome: 'Interested',
+      links: [lead],
+    });
     await calls.create(callContext(http, cache), input);
     expect(sent[0]?.body).toMatchObject({
       value: {
@@ -168,7 +176,8 @@ describe('calls', () => {
           {
             Call_Type: 'Outbound',
             Call_Start_Time: '2026-03-02T09:00:00+00:00',
-            Call_Duration: '01:05',
+            Call_Duration: '65:07',
+            Call_Result: 'Interested',
             What_Id: { id: lead.id },
             $se_module: 'Leads',
           },
@@ -177,10 +186,59 @@ describe('calls', () => {
     });
   });
 
-  it('refuses a length that is not whole minutes', async () => {
-    const { http } = fakeHttp([]);
-    const input = CallCreate.parse({ at: '2026-03-02T09:00:00Z', durationSeconds: 90, links: [lead] });
-    expect(codeOf(await calls.create(callContext(http, cache), input))).toBe('validation_failed');
+  it('sends an inbound call of no length as a missed one', async () => {
+    const { http, sent } = fakeHttp([saved, { data: [call] }]);
+    const input = CallCreate.parse({ at, direction: 'inbound', durationSeconds: 0, links: [lead] });
+    await calls.create(callContext(http, cache), input);
+    expect(sent[0]?.body).toMatchObject({ value: { data: [{ Call_Type: 'Missed', Call_Duration: '00:00' }] } });
+  });
+
+  it.each([
+    ['a length of a day', { durationSeconds: 86_400 }, 'durationSeconds'],
+    ['the outcome of an inbound call, which the CRM drops', { direction: 'inbound', outcome: 'Interested' }, 'outcome'],
+  ])('refuses %s', async (_, changes, path) => {
+    const { http, sent } = fakeHttp([]);
+    const got = await calls.create(callContext(http, cache), CallCreate.parse({ at, links: [lead], ...changes }));
+    expect(got.ok ? 'ok' : got.error.issues?.[0]?.path).toBe(path);
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    ['the outcome of an outbound call', { held: 'Outbound', changes: { outcome: 'Interested' } }, 'Call_Result'],
+    ['the length of an inbound call', { held: 'Inbound', changes: { durationSeconds: 90 } }, 'Call_Duration'],
+  ])('writes %s after reading its direction', async (_, { held, changes }, field) => {
+    const answer = { data: [{ ...call, Call_Type: held }] };
+    const { http, sent } = fakeHttp([answer, saved, answer]);
+    await calls.update(callContext(http, cache), id, { changes: CallUpdate.parse(changes), options: {} });
+    const value = field === 'Call_Result' ? 'Interested' : '01:30';
+    expect(sent[1]?.body).toEqual({ kind: 'json', value: { data: [{ [field]: value }] } });
+  });
+
+  it.each([
+    ['the outcome of an inbound call', { outcome: 'Interested' }, 'outcome'],
+    ['no length for an answered call', { durationSeconds: 0 }, 'durationSeconds'],
+  ])('refuses an update with %s', async (_, changes, path) => {
+    const { http, sent } = fakeHttp([{ data: [call] }]);
+    const got = await calls.update(callContext(http, cache), id, { changes: CallUpdate.parse(changes), options: {} });
+    expect(got.ok ? 'ok' : got.error.issues?.[0]?.path).toBe(path);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('gives the key of an option for its label, and a text that is no option as it is', async () => {
+    const field = { api_name: 'Call_Result', field_label: 'Result', data_type: 'picklist' };
+    const values = [{ display_value: 'Online Store', actual_value: 'OnlineStore', type: 'used' }];
+    const listed = [definitionOf('call', Field.parse({ ...field, pick_list_values: values }), callUnified)];
+    const labels: FieldCache = { ...cache, definitions: async () => ({ ok: true, value: listed }) };
+    const read = async (Call_Result: string) => {
+      const { http } = fakeHttp([{ data: [{ ...call, Call_Result }] }]);
+      const got = await calls.get(callContext(http, labels), id, {});
+      return got.ok ? got.value.outcome : got.error.code;
+    };
+    expect(await Promise.all(['OnlineStore', 'Online Store', 'Other'].map(read))).toEqual([
+      'OnlineStore',
+      'OnlineStore',
+      'Other',
+    ]);
   });
 });
 
@@ -225,13 +283,25 @@ describe('meetings', () => {
             End_DateTime: '2026-03-03T23:59:00+05:30',
             Participants: [
               { type: 'contact', participant: contact.id },
-              { type: 'email', participant: 'bo@example.test' },
+              { type: 'email', Email: 'bo@example.test' },
             ],
             $send_notification: false,
           },
         ],
       },
     });
+  });
+
+  it('takes away the attendees an update leaves out, which the CRM would keep', async () => {
+    const { http, sent } = fakeHttp([{ data: [meeting] }, saved, { data: [meeting] }]);
+    const changes = MeetingUpdate.parse({ attendees: [{ ref: contact }, { email: 'cy@example.test' }] });
+    await meetings.update(callContext(http, cache), id, { changes, options: {} });
+    const Participants = [
+      { type: 'contact', participant: contact.id },
+      { type: 'email', Email: 'cy@example.test' },
+      { type: 'email', Email: 'bo@example.test', _delete: null },
+    ];
+    expect(sent[1]?.body).toMatchObject({ value: { data: [{ Participants, $send_notification: false }] } });
   });
 
   it('reads an all-day meeting as whole days', async () => {

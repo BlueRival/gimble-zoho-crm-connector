@@ -8,7 +8,7 @@ import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/ser
 import { readMaybe } from './coql.js';
 import { deletedWindowDays, maxLinks, readWrite, unreadable } from './features.js';
 import { linkColumns } from './map/activity.js';
-import { changesTimes, meetingOf, meetingSent, type MeetingWrite } from './map/meeting.js';
+import { meetingOf, meetingSent, type MeetingWrite, needsCurrent } from './map/meeting.js';
 import { recordHandlers, request } from './records.js';
 import { type Row, Rows } from './vendor/record.js';
 
@@ -40,7 +40,7 @@ export const meetings = {
   create: handlers.create,
   update: async (ctx, id, { changes, options }) => {
     const clear = options.clear ?? [];
-    if (!changesTimes(changes)) return handlers.update(ctx, id, { changes, clear });
+    if (!needsCurrent(changes)) return handlers.update(ctx, id, { changes, clear });
     const current = await handlers.get(ctx, id, []);
     return current.ok ? handlers.update(ctx, id, { changes: { ...changes, current: current.value }, clear }) : current;
   },

@@ -53,7 +53,8 @@ export const taskFeatures: FeatureOf<'task'> = {
     due: readWrite,
     done: { ...kept, writtenThrough: 'taskStatus' },
     completedAt: readOnly,
-    priority: readWrite,
+    // Without a priority a task gets the normal one.
+    priority: kept,
     taskStatus: kept,
     links: { ...kept, requiredOnCreate: true },
   },
