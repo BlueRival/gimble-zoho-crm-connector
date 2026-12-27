@@ -1,6 +1,6 @@
 {
   "name": "@gimble/zoho-crm",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "type": "module",
   "description": "The Zoho CRM connector for Gimble.",
   "homepage": "https://bluerival.com/oss/gimble/zoho-crm",
@@ -41,7 +41,6 @@
     "build": "tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/mark-commonjs.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage",
-    "test:live": "vitest run --config vitest.live.config.mts",
     "format": "prettier --write .",
     "files": "git ls-files -z --cached --others --exclude-standard",
     "lint": "prettier --check . && oxlint && npm run -s files | node scripts/check-suppressions.mjs && npm run typecheck && npm run -s files | node scripts/check-ascii.mjs",
