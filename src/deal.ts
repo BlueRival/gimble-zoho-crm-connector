@@ -15,7 +15,7 @@ import { textCondition } from './coql.js';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { dealOf, dealSent } from './map/deal.js';
 import { dealStages, placeOf } from './pipeline.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 import type { StageChoice } from './vendor/pipeline.js';
 
 type Handler = Required<Pick<ObjectHandler<Deal, DealCreate, DealUpdate>, 'list' | 'get' | 'create' | 'update'>> &
@@ -64,8 +64,8 @@ const create: Handler['create'] = async (ctx, input) => {
   return saved.ok ? read(ctx, saved.value) : saved;
 };
 
-const update: Handler['update'] = async (ctx, id, { changes, options }) => {
-  const saved = await save(ctx, { id, changes, clear: options.clear ?? [] });
+const update: Handler['update'] = async (ctx, id, edit) => {
+  const saved = await save(ctx, { ...editOf(edit), id });
   return saved.ok ? read(ctx, saved.value) : saved;
 };
 
@@ -74,7 +74,7 @@ export const deals: Handler = {
   get: (ctx, id, { fields }) => read(ctx, id, fields),
   create,
   update,
-  delete: (ctx, id) => remove(ctx, id),
+  delete: remove,
   listDeleted,
   search,
 };
@@ -86,7 +86,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
   searchFields: ['name'],
   searchConsistency: 'immediate',
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   fields: {

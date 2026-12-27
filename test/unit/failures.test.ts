@@ -42,7 +42,11 @@ describe('an answer that cannot be read', () => {
 
   it('is told apart from a delete that is refused', async () => {
     const ctx = callContext({ ...fakeHttp([]).http, text: async () => fail('permission_denied', 'No.') });
-    const got = [await companies.delete?.(ctx, id, {}), await notes.delete(ctx, id), await tasks.delete(ctx, id)];
+    const got = [
+      await companies.delete?.(ctx, id, {}),
+      await notes.delete(ctx, id, {}),
+      await tasks.delete(ctx, id, {}),
+    ];
     expect(got.map(codeOf)).toEqual(got.map(() => 'permission_denied'));
   });
 });

@@ -8,7 +8,7 @@ import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.j
 import { convertLead } from './lead-convert.js';
 import { leadColumns, leadOf, leadSent } from './map/lead.js';
 import { personSearch } from './person-search.js';
-import { recordHandlers } from './records.js';
+import { editOf, recordHandlers } from './records.js';
 
 const handlers = recordHandlers<Lead, LeadUpdate>({
   objectType: 'lead',
@@ -24,8 +24,8 @@ export const leads: LeadHandler = {
   list: handlers.list,
   get: (ctx, id, { fields }) => handlers.get(ctx, id, fields),
   create: handlers.create,
-  update: (ctx, id, { changes, options }) => handlers.update(ctx, id, { changes, clear: options.clear ?? [] }),
-  delete: (ctx, id) => handlers.remove(ctx, id),
+  update: (ctx, id, edit) => handlers.update(ctx, id, editOf(edit)),
+  delete: handlers.remove,
   listDeleted: handlers.listDeleted,
   search: personSearch('lead', handlers),
   convert: convertLead,
@@ -36,7 +36,7 @@ export const leadFeatures: FeatureOf<'lead'> = {
   searchFields: ['email', 'phone'],
   searchConsistency: 'eventual',
   customFields: true,
-  optimisticConcurrency: false,
+  optimisticConcurrency: true,
   deletion: 'recoverable',
   deletedWindowDays,
   convertRequires: ['deal.closeDate'],
