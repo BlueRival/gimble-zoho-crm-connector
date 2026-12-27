@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.12 - 2026-12-27
+
+- Fix: `changes.stop` succeeds for a watch that already ended.
+- Correct the README: a merged record is in the list of deleted records.
+- Document how merged, restored and converted records are reported.
+
 ## 0.0.11 - 2026-12-27
 
 - Added: an update or a delete with `expectedVersion` returns `conflict` when the record changed since it was read.
