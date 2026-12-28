@@ -92,6 +92,16 @@ describe('contacts', () => {
     expect(got.ok && got.value.items).toHaveLength(1);
   });
 
+  it('finds exactly the full name, and asks nothing when no part of it is safe to send', async () => {
+    const other = { ...contact, id: '3652397000000649014', Full_Name: 'ADA EXAMPLE' };
+    const { http, sent } = fakeHttp([{ data: [contact, other] }]);
+    const got = await handlers.search(callContext(http, cache), { field: 'name', value: ' Ada Example ' });
+    const none = await handlers.search(callContext(http, cache), { field: 'name', value: "'" });
+    expect(JSON.stringify(sent[0]?.body)).toContain("Full_Name = 'Ada Example'");
+    expect(got.ok && got.value.items.map((found) => found.id)).toEqual([id]);
+    expect([none, sent.length]).toEqual([{ ok: true, value: { items: [] } }, 1]);
+  });
+
   it('finds a phone number with the search endpoint, and drops the numbers that only look alike', async () => {
     const other = { ...contact, id: '3652397000000649014', Mobile: '+1 555 0199' };
     const { http, sent } = fakeHttp([{ data: [contact, other], info: { more_records: true } }]);
