@@ -98,6 +98,7 @@ for lists, searches and lead conversions. Other editions allow 10 to 25 at a tim
 - Users: list, get and search by exact email address (active users only), read only. A user who is not active is an archived user, and is listed only when
   `includeArchived` is set.
 - Companies (accounts): list, get, create, update, delete, list deleted, and search by exact name or by domain.
+  The domain is that of the website, and a domain that is written becomes the website: Zoho has one field for both.
 - Contacts: the same operations, with search by exact email, phone or full name. A last name is required. A contact holds two email
   addresses and one phone number of each kind.
 - Leads: the same as contacts, and convert. Converted leads are read, listed and found too, with what they became; Zoho
