@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.13 - 2026-12-28
+
+- Contacts and leads are found by their exact full name.
+
 ## 0.0.12 - 2026-12-27
 
 - Fix: `changes.stop` succeeds for a watch that already ended.
