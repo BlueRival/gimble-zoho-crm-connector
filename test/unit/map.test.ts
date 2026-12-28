@@ -189,6 +189,16 @@ describe('times', () => {
 });
 
 describe('a new company', () => {
+  it('keeps its domain as its website, and refuses a domain that differs from the website', async () => {
+    const { http, sent } = fakeHttp([saved, read]);
+    const ctx = callContext(http, cacheOf(account));
+    await companies.create?.(ctx, CompanyCreate.parse({ name: 'Example Co', domain: 'www.example.test' }));
+    expect(sent[0]?.body).toEqual(body({ Account_Name: 'Example Co', Website: 'example.test' }));
+    const other = CompanyCreate.parse({ name: 'Example Co', domain: 'example.test', website: 'https://other.test' });
+    expect(await companies.create?.(ctx, other)).toMatchObject({ error: { issues: [{ path: 'domain' }] } });
+    expect(sent).toHaveLength(2);
+  });
+
   it('leaves out what is empty', async () => {
     const { http, sent } = fakeHttp([saved, read]);
     const input = CompanyCreate.parse({ name: 'Example Co', addresses: [], phones: [] });

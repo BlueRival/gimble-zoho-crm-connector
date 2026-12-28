@@ -2,7 +2,7 @@
 // https://github.com/zoho/zohocrm-typescript-sdk-8.0, core/com/zoho/crm/api/record/field.ts (the fields of Accounts)
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (lookups are objects with an id)
 import { Company, type CompanyUpdate, Decimal, type JsonObject } from '@gimble/server';
-import { normalizeDomain, type Outcome } from '@gimble/server/connector';
+import { domainToWebsite, normalizeDomain, type Outcome } from '@gimble/server/connector';
 import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
 import { addressesOf, addressesSent, partsOf, phonesOf, phonesSent, type Points, pointsUnified } from './points.js';
@@ -77,7 +77,10 @@ export function companyOf(record: Row, view: View): Company {
 }
 
 /** The account fields to send for a create or an update of a company. The fields to clear are emptied first. */
-export function accountSent(changes: CompanyUpdate, view: View, clear: readonly string[]): Outcome<JsonObject> {
+export function accountSent(given: CompanyUpdate, view: View, emptied: readonly string[]): Outcome<JsonObject> {
+  const written = domainToWebsite({ changes: given, clear: emptied });
+  if (!written.ok) return written;
+  const { changes, clear } = written.value;
   const { annualRevenue, parentCompanyId, ownerId } = changes;
   const plain = {
     ...entry('Account_Name', changes.name),

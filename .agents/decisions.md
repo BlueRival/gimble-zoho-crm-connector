@@ -28,7 +28,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - `status` of a company, contact, lead and deal is always `active`: nothing deactivates one. The field
     `Record_Status__s` has the values `Trash`, `Available` and `Draft`, seen in an account's field list, and none of
     them means deactivated.
-  - company: `Accounts`. contact: `Contacts`; `companyId` from the `Account_Name` lookup.
+  - company: `Accounts`; `domain` is read from `Website` and written to it by core's `domainToWebsite`. contact: `Contacts`; `companyId` from the `Account_Name` lookup.
   - lead: `Leads`. `converted` from `Converted__s`; ids of the converted records from the convert fields. A get and a search
     ask with `converted=both`, and every query has `Converted__s is not null` in its criteria: without them the vendor
     leaves converted leads out.
