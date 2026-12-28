@@ -196,7 +196,7 @@ describe('searches', () => {
     const empty = { ok: true, value: { items: [] } };
     expect(await companies.search?.(ctx, { field: 'name', value: "'%'" })).toEqual(empty);
     expect(codeOf(await companies.search?.(ctx, { field: 'email', value: 'x' }))).toBe('unsupported');
-    expect(codeOf(await contacts.search?.(ctx, { field: 'name', value: 'x' }))).toBe('unsupported');
+    expect(codeOf(await contacts.search?.(ctx, { field: 'domain', value: 'x' }))).toBe('unsupported');
     expect(sent).toEqual([]);
   });
 });

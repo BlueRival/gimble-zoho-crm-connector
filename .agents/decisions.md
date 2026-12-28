@@ -52,7 +52,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Deletes: the deleted-records endpoint with `If-Modified-Since`; entries stay 60 days (recycle bin) or 120 days
   (permanent). A company merged into another is in the list at once, as `permanent`, with no name and without the id
   of the one that is left, so `mergedInto` is never given (seen on 2026-12-27).
-- Search: names (companies and deals), `Email` and `Website` with COQL, which sees a record as soon as it is written.
+- Search: names, `Email` and `Website` with COQL, which sees a record as soon as it is written. The name of a contact and
+  a lead is `Full_Name`: the docs show it only in the select list, and in an account on 2026-12-28 `=` and `like` on it
+  found contacts and leads, in any letter case.
   The vendor has no search of users, so a search page of users is one page of the user list with only the exact email
   addresses kept. Phone numbers with the
   search endpoint's `phone` parameter, which finds a number in any phone field however it is written, but misses

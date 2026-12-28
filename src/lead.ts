@@ -33,7 +33,7 @@ export const leads: LeadHandler = {
 
 export const leadFeatures: FeatureOf<'lead'> = {
   modifiedSince: 'reliable',
-  searchFields: ['email', 'phone'],
+  searchFields: ['email', 'phone', 'name'],
   searchConsistency: 'eventual',
   customFields: true,
   optimisticConcurrency: true,
