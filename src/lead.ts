@@ -4,7 +4,7 @@
 // that a query gives converted leads when its criteria name Converted__s, was seen in an account on 2026-12-27.
 import type { Lead, LeadUpdate } from '@gimble/server';
 import type { FeatureOf, LeadHandler } from '@gimble/server/connector';
-import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { convertLead } from './lead-convert.js';
 import { leadColumns, leadOf, leadSent } from './map/lead.js';
 import { personSearch } from './person-search.js';
@@ -58,6 +58,6 @@ export const leadFeatures: FeatureOf<'lead'> = {
     convertedContactId: readOnly,
     convertedCompanyId: readOnly,
     convertedDealId: readOnly,
-    status: unreadable,
+    status: readOnly,
   },
 };
