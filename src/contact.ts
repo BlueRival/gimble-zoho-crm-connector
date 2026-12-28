@@ -2,7 +2,7 @@
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (Last_Name is mandatory)
 import type { Contact, ContactCreate, ContactUpdate } from '@gimble/server';
 import type { FeatureOf, ObjectHandler } from '@gimble/server/connector';
-import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { contactOf, contactSent } from './map/contact.js';
 import { personSearch } from './person-search.js';
 import { editOf, recordHandlers } from './records.js';
@@ -43,6 +43,6 @@ export const contactFeatures: FeatureOf<'contact'> = {
     emails: readWrite,
     phones: readWrite,
     addresses: readWrite,
-    status: unreadable,
+    status: readOnly,
   },
 };
