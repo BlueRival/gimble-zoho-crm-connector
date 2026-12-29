@@ -14,10 +14,6 @@
 
 <br clear="right">
 
-## Status
-
-An early preview at version 0.0.x: the interface will change. It is built from the vendor's API documentation and official SDK, and **not yet tested against a real Zoho CRM account**.
-
 ## Setup
 
 You need a Zoho account to register your client with.
