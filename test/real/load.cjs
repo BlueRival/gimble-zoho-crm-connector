@@ -1,4 +1,4 @@
-const { connect } = require('@gimble/server');
+const { connect } = require('@gimble/core');
 const { zohoCrm: connector } = require('@gimble/zoho-crm');
 
 if (typeof connector.configure !== 'function') throw new Error('The connector has no configure function.');

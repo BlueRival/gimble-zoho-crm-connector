@@ -2,7 +2,7 @@
 // https://www.zoho.com/crm/developer/docs/api/v8/search-records.html (GET /{module}/search?phone=, which looks in every
 // phone field; a record written a moment ago can be missing)
 // https://www.zoho.com/crm/developer/docs/api/v8/COQL-Overview.html (Full_Name holds the first and the last name)
-import type { EmailAddress, FieldDefinition, Page, PhoneNumber, SearchQuery } from '@gimble/server';
+import type { EmailAddress, FieldDefinition, Page, PhoneNumber, SearchQuery } from '@gimble/core';
 import {
   type CallContext,
   fail,
@@ -10,7 +10,7 @@ import {
   normalizeName,
   phoneDigits,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { textCondition } from './coql.js';
 import { emailFields } from './map/contact.js';
 import type { recordHandlers } from './records.js';

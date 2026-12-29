@@ -3,8 +3,8 @@
 // mandatory, and so is Call_Duration for a call in the past)
 // https://help.zoho.com/portal/en/community/topic/kaizen-38-calls-api (Call_Type cannot be updated)
 // https://www.zoho.com/crm/developer/docs/api/v8/layouts-meta.html (GET /settings/layouts?module=)
-import type { Call, CallCreate, CallUpdate, RemoteId } from '@gimble/server';
-import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/server/connector';
+import type { Call, CallCreate, CallUpdate, RemoteId } from '@gimble/core';
+import type { CallContext, FeatureOf, ObjectHandler, Outcome } from '@gimble/core/connector';
 import { classify } from './classify.js';
 import { deletedWindowDays, maxLinks, readWrite, unreadable } from './features.js';
 import { linkColumns } from './map/activity.js';

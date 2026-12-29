@@ -7,8 +7,8 @@
 // seconds and `90:00` is 5,400. It wants a length for every past call but a
 // missed one, less than 24 hours and for an inbound call more than none, and drops the result of a call that is not
 // outbound without saying so.
-import { Call, type CallUpdate, type JsonObject } from '@gimble/server';
-import type { Outcome } from '@gimble/server/connector';
+import { Call, type CallUpdate, type JsonObject } from '@gimble/core';
+import type { Outcome } from '@gimble/core/connector';
 import type { Row } from '../vendor/record.js';
 import { activityUnified, baseOf, baseSent, linksSent } from './activity.js';
 import { type CallKind, filledKeys } from './call-fields.js';

@@ -1,4 +1,4 @@
-import { NoteUpdate, RemoteId, TaskUpdate } from '@gimble/server';
+import { NoteUpdate, RemoteId, TaskUpdate } from '@gimble/core';
 import { describe, expect, it } from 'vitest';
 import { leads } from '../../src/lead.js';
 import { notes } from '../../src/note.js';

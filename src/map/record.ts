@@ -3,9 +3,9 @@
 // custom alike)
 // https://github.com/zoho/zohocrm-typescript-sdk-8.0, core/com/zoho/crm/api/record/field.ts (Currency: the currency of
 // a record's amounts in an organization with more than one)
-import type { CurrencyCode, CustomFields, CustomFieldWrite, JsonObject, JsonValue } from '@gimble/server';
-import { CurrencyCode as Currency } from '@gimble/server';
-import { type ConnectorField, fail, type Outcome, type TenantSettings } from '@gimble/server/connector';
+import type { CurrencyCode, CustomFields, CustomFieldWrite, JsonObject, JsonValue } from '@gimble/core';
+import { CurrencyCode as Currency } from '@gimble/core';
+import { type ConnectorField, fail, type Outcome, type TenantSettings } from '@gimble/core/connector';
 import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
 import { optionKey, readValue, writeValue } from './values.js';
