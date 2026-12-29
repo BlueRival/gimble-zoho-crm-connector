@@ -12,7 +12,8 @@ import {
   type Outcome,
 } from '@gimble/core/connector';
 import { textCondition } from './coql.js';
-import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
+import { withClosing } from './deal-closing.js';
+import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { dealOf, dealSent } from './map/deal.js';
 import { dealStages, placeOf } from './pipeline.js';
 import { editOf, recordHandlers } from './records.js';
@@ -27,6 +28,7 @@ const handlersWith = (stages: readonly StageChoice[]) =>
     module: 'Deals',
     read: (record, view) => dealOf(record, view, stages),
     sent: dealSent,
+    complete: withClosing(stages),
   });
 /** The handlers of what needs no stages. */
 const { save, remove, listDeleted } = handlersWith([]);
@@ -101,7 +103,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     pipelineId: kept,
     stageId: kept,
     outcome: readOnly,
-    closedAt: unreadable,
+    closedAt: readOnly,
     contactIds: readWrite,
     status: readOnly,
   },

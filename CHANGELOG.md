@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.18 - 2026-12-29
+
+- Added: `closedAt` of a deal, the moment it was won or lost.
+
 ## 0.0.17 - 2026-12-29
 
 - README: the section "Status" is gone.

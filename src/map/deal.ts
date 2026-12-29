@@ -59,13 +59,16 @@ function storedName(name: string | undefined, key: string, { definitions }: View
   return options.find(({ label }) => label === name)?.key ?? name;
 }
 
+/** Where a deal is, and since when if its stage ends it. */
 function placeOf(record: Row, view: View, stages: readonly StageChoice[]) {
   const stageId = storedName(text(record, 'Stage'), 'Stage', view);
   const stage = stages.find(({ actual_value: key }) => key === stageId);
+  const outcome = outcomeOf(stage?.forecast_type);
   return {
     pipelineId: storedName(text(record, 'Pipeline'), 'Pipeline', view) ?? onlyPipeline,
     stageId,
-    outcome: outcomeOf(stage?.forecast_type),
+    outcome,
+    ...entry('closedAt', outcome === 'open' ? undefined : instantOf(text(record, 'Stage_Modified_Time'))),
   };
 }
 
