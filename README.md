@@ -25,7 +25,7 @@ You need a Zoho account to register your client with.
 ### 1. Install
 
 ```sh
-npm install @gimble/server @gimble/zoho-crm
+npm install @gimble/core @gimble/zoho-crm
 ```
 
 ### 2. Register a client
@@ -59,12 +59,12 @@ Zoho sends a user on to their own data center. Users in China need `dataCenter: 
 
 ### 4. Link an account
 
-The code of a link is the same for every CRM. The [functions of `@gimble/server`](https://github.com/BlueRival/gimble#functions)
+The code of a link is the same for every CRM. The [functions of `@gimble/core`](https://github.com/BlueRival/gimble#functions)
 say what `setup`, `connection` and `update` are. [`createApp`](https://github.com/BlueRival/gimble#createapp) does these
 steps for you; its return address is `<publicUrl>/callback`.
 
 ```js
-import { connect, continueSetup, startSetup } from '@gimble/server';
+import { connect, continueSetup, startSetup } from '@gimble/core';
 import { zohoCrm } from '@gimble/zoho-crm';
 
 const options = { clientId: '...', clientSecret: '...' };

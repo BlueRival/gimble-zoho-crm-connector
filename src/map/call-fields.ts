@@ -1,7 +1,7 @@
 // Which fields a call can hold. The call layout has a section for outgoing calls, one for their outcome and one for
 // incoming calls, and a custom field can be in no other. Zoho answers a write of a field in a section of the other
 // direction with success and drops the value, and a missed call keeps none. Seen in an account on 2026-12-27.
-import type { CustomFieldWrite } from '@gimble/server';
+import type { CustomFieldWrite } from '@gimble/core';
 import type { Layouts } from '../vendor/layout.js';
 import { invalid, type Part } from './record.js';
 

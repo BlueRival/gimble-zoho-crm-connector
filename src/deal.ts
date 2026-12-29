@@ -2,7 +2,7 @@
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (Deal_Name and Stage are mandatory, and Pipeline
 // where the account has pipelines)
 // How a deal ends follows from its stage, so every read of deals also reads the stages.
-import type { Deal, DealCreate, DealUpdate, FieldKey, Page, RemoteId, SearchQuery } from '@gimble/server';
+import type { Deal, DealCreate, DealUpdate, FieldKey, Page, RemoteId, SearchQuery } from '@gimble/core';
 import {
   type CallContext,
   fail,
@@ -10,7 +10,7 @@ import {
   normalizeName,
   type ObjectHandler,
   type Outcome,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { textCondition } from './coql.js';
 import { deletedWindowDays, readOnly, readWrite, unreadable } from './features.js';
 import { dealOf, dealSent } from './map/deal.js';

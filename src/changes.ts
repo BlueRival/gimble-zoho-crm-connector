@@ -5,7 +5,7 @@
 // notify_url: module, ids, operation, token)
 // disable.html (DELETE /actions/watch?channel_ids=)
 import { createHash } from 'node:crypto';
-import { type ChangeKind, Instant, type ObjectType } from '@gimble/server';
+import { type ChangeKind, Instant, type ObjectType } from '@gimble/core';
 import {
   type CallContext,
   fail,
@@ -14,7 +14,7 @@ import {
   sameSecret,
   type StartInput,
   type WatchChanges,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { classify } from './classify.js';
 import { instantOf, zohoTime } from './map/time.js';
 import { request } from './records.js';

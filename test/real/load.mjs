@@ -1,4 +1,4 @@
-import { connect } from '@gimble/server';
+import { connect } from '@gimble/core';
 import { zohoCrm as connector } from '@gimble/zoho-crm';
 
 if (typeof connector.configure !== 'function') throw new Error('The connector has no configure function.');

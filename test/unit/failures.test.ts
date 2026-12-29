@@ -1,5 +1,5 @@
-import { DealCreate, type JsonObject, MeetingUpdate, NoteCreate, RemoteId, TaskUpdate } from '@gimble/server';
-import { type CallContext, fail, type Outcome } from '@gimble/server/connector';
+import { DealCreate, type JsonObject, MeetingUpdate, NoteCreate, RemoteId, TaskUpdate } from '@gimble/core';
+import { type CallContext, fail, type Outcome } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { deals } from '../../src/deal.js';

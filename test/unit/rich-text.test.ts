@@ -1,4 +1,4 @@
-import { type ConnectorField, TenantSettings } from '@gimble/server/connector';
+import { type ConnectorField, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { companies } from '../../src/company.js';
 import { definitionOf } from '../../src/map/fields.js';

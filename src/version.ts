@@ -3,7 +3,7 @@
 // when the record changed after that time)
 // Seen in an account: a delete takes no notice of that header. The composite call could hold a checked change and the
 // delete, but needs a permission of its own. So a delete reads the time of the record first.
-import { type CallContext, fail, type HttpRequest, type Outcome } from '@gimble/server/connector';
+import { type CallContext, fail, type HttpRequest, type Outcome } from '@gimble/core/connector';
 import { messages } from './classify.js';
 import { readMaybe } from './coql.js';
 import { entry, invalid, text } from './map/record.js';

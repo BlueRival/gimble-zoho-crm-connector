@@ -2,7 +2,7 @@
 // https://www.zoho.com/crm/developer/docs/api/v8/get-records.html
 // The whole text comes from its own endpoint, for up to 200 records and 8 fields in one call:
 // https://www.zoho.com/crm/developer/docs/api/v8/get-rich-text-fields.html (GET /{module}/actions/fetch_full_data)
-import type { CallContext, HttpRequest, Outcome } from '@gimble/server/connector';
+import type { CallContext, HttpRequest, Outcome } from '@gimble/core/connector';
 import { rest } from './api.js';
 import { readMaybe } from './coql.js';
 import type { View } from './map/record.js';

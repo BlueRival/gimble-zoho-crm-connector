@@ -4,7 +4,7 @@
 // criteria in a pair of brackets, LIKE)
 // How a quote inside a text is written is not stated, so no text with one is ever sent: see textCondition.
 // Rows come in the order of a key, and the next page starts after the last row, so no offset limit applies.
-import type { Page } from '@gimble/server';
+import type { Page } from '@gimble/core';
 import {
   type CallContext,
   decodeCursor,
@@ -13,7 +13,7 @@ import {
   type HttpRequest,
   type Outcome,
   parseJson,
-} from '@gimble/server/connector';
+} from '@gimble/core/connector';
 import { z } from 'zod';
 import { rest } from './api.js';
 import { classify } from './classify.js';
