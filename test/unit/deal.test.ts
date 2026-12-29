@@ -221,6 +221,53 @@ describe('the deal of a converted lead', () => {
   });
 });
 
+describe('the time a deal was closed', () => {
+  const closedTime = '2026-04-01T10:00:00+02:00';
+  const row = (id: string, Stage: string) => ({ id, Deal_Name: id, Stage });
+  const entered = (id: string, Modified_Time: string) => ({ id: `9${id}`, Potential_Name: { id }, Modified_Time });
+  const listed = async (answers: object[]) => {
+    const { http, sent } = fakeHttp([dealFields, ...answers]);
+    return { got: await deals.list(callContext(http, cache), {}), sent };
+  };
+
+  it('is the moment it came to its stage, and an open deal has none', async () => {
+    const read = async (Stage: string) => {
+      const { http } = fakeHttp([dealFields, { data: [{ ...deal, Stage, Stage_Modified_Time: closedTime }] }]);
+      const got = await deals.get(callContext(http, cache), id, {});
+      return got.ok && got.value.closedAt;
+    };
+    expect(await read('Closed Won')).toBe('2026-04-01T08:00:00.000Z');
+    expect(await read('Closed Lost')).toBe('2026-04-01T08:00:00.000Z');
+    expect(await read('Id. Decision Makers')).toBeUndefined();
+  });
+
+  it('comes from one more query for the closed deals of a page, by their stored or shown stage', async () => {
+    const page = { data: [row('1', 'Closed Won'), row('2', 'Identify Decision Makers'), row('3', 'Closed Lost')] };
+    const { got, sent } = await listed([page, { data: [entered('3', closedTime)] }]);
+    expect(got.ok && got.value.items.map(({ closedAt }) => closedAt)).toEqual([
+      undefined,
+      undefined,
+      '2026-04-01T08:00:00.000Z',
+    ]);
+    expect(sent).toHaveLength(3);
+    const query = JSON.stringify(sent.at(-1)?.body);
+    expect(query).toContain("from DealHistory where (Potential_Name in ('1', '3')) and ((Moved_To__s is null)");
+  });
+
+  it('asks for no history of a page without closed deals', async () => {
+    const { got, sent } = await listed([{ data: [row('2', 'Id. Decision Makers')] }]);
+    expect([got.ok, sent.length]).toEqual([true, 2]);
+  });
+
+  it('asks for a hundred deals at a time, and gives a failure of the query', async () => {
+    const data = Array.from({ length: 101 }, (_, index) => row(String(index + 1), 'Closed Won'));
+    const { got, sent } = await listed([{ data }, { data: [entered('1', closedTime)] }, { data: 1 }]);
+    expect(sent).toHaveLength(4);
+    expect(JSON.stringify(sent.at(-1)?.body)).toContain("in ('101')");
+    expect(got.ok ? 'ok' : got.error.code).toBe('response_invalid');
+  });
+});
+
 describe('the search of deals by name', () => {
   const found = (id: string, Deal_Name: string) => ({ id, Deal_Name, Stage: 'Closed Won' });
   const search = async (query: { field: 'name' | 'email'; value: string; cursor?: string }, answers: object[]) => {
@@ -230,9 +277,10 @@ describe('the search of deals by name', () => {
 
   it('keeps only the exact name, and reads how the deal ended', async () => {
     const page = { data: [found('1', 'First order'), found('2', 'FIRST ORDER')], info: { more_records: false } };
-    const { got, sent } = await search({ field: 'name', value: ' First order ' }, [dealFields, page]);
-    expect(sent.at(-1)?.operation).toBe('deal.search');
-    expect(JSON.stringify(sent.at(-1)?.body)).toContain("Deal_Name = 'First order'");
+    const answers = [dealFields, page, { data: [] }];
+    const { got, sent } = await search({ field: 'name', value: ' First order ' }, answers);
+    expect(sent.at(1)?.operation).toBe('deal.search');
+    expect(JSON.stringify(sent.at(1)?.body)).toContain("Deal_Name = 'First order'");
     expect(got?.ok === true && got.value.items.map(({ id, outcome }) => [id, outcome])).toEqual([['1', 'won']]);
   });
 

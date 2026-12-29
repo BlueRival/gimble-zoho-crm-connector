@@ -35,8 +35,18 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - lead convert: declared, one call. `existing` contact and company map to the vendor's `Contacts` and `Accounts`
     ids; `create` lets the vendor create them. `company: none` is `unsupported` (unsettled whether the vendor allows
     it). The vendor needs a close date on the deal, so a `deal` without `closeDate` is `validation_failed`.
-  - deal: `Deals`. `contactIds` is `[Contact_Name]`; the contact roles list is not read in version 1. `outcome` from
-    the stage's forecast type (`Open`, `Closed Won`, `Closed Lost`).
+  - deal: `Deals`. `outcome` from the stage's forecast type (`Open`, `Closed Won`, `Closed Lost`).
+  - `contactIds` of a deal is `[Contact_Name]`. The other contacts are contact roles, which gimble does not give: a
+    deal's roles are read with `GET /Deals/{id}/Contact_Roles`, one request for each deal. No query knows them (COQL
+    answers `INVALID_MODULE` for `Contact_Roles` and `INVALID_QUERY` for the field, account of 2026-12-28), and the
+    modules COQL reads do not name them
+    (https://www.zoho.com/crm/developer/docs/api/v8/Get-Records-through-COQL-Query.html). A page of 200 deals would need
+    200 more requests, and a role cannot be written without choosing its kind, which gimble has no field for.
+  - `closedAt` of a deal is when it came to the closed stage it is in. No API page describes it, so this is from calls to
+    an account on 2026-12-28. `GET /Deals/{id}` has `Stage_Modified_Time`, which changes with the stage and with nothing
+    else. A list leaves it empty and a query refuses it, so lists and searches read the module `DealHistory` with one more
+    query for each 100 closed deals: it has a row for each stage a deal came to, and the row with an empty `Moved_To__s`
+    is the present one. An `in` takes at most 100 values. A deal that is opened and closed again has the later time.
   - pipeline: the pipelines API, read for each deal layout. A tenant without pipelines gets one pipeline from the
     `Stage` picklist. A deal holds its pipeline and stage by name, so the stored names are the ids. The values of the
     `Stage` field carry the forecast type and the probability of each stage (from the vendor's SDK), so a read of deals
