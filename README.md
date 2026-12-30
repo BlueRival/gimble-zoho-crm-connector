@@ -170,3 +170,10 @@ These are taken from the documentation, or are not stated in it, and no call to 
 - Whether a deleted note can be restored.
 
 Home page: https://bluerival.com/oss/gimble/crms#zoho-crm
+
+## License
+
+Apache License 2.0. If you need a different license, write to oss@bluerival.com and we will discuss the details.
+
+See [LICENSE](https://github.com/BlueRival/gimble-zoho-crm-connector/blob/main/LICENSE) and [NOTICE](https://github.com/BlueRival/gimble-zoho-crm-connector/blob/main/NOTICE). Versions up to 0.0.20 keep the MIT license
+they were released under.

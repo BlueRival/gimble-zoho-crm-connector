@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.21 - 2026-12-30
+
+- Changed: the license is now the Apache License 2.0, which includes a patent grant. It was MIT. Versions up to 0.0.20 keep the MIT license.
+
 ## 0.0.20 - 2026-12-30
 
 - Fixed: a deal can be created in, moved to, and converted into a pipeline of a layout that is not the standard one.
