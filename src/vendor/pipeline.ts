@@ -18,7 +18,14 @@ export const StageFields = z.looseObject({
 });
 
 export const Layouts = z.looseObject({
-  layouts: z.array(z.looseObject({ id: z.string().min(1), status: z.string().nullish() })),
+  layouts: z.array(
+    z.looseObject({
+      id: z.string().min(1),
+      status: z.string().nullish(),
+      /** `system` for the layout every account has, which a new deal gets when it names none. */
+      generated_type: z.string().nullish(),
+    }),
+  ),
 });
 
 const ZohoPipeline = z.looseObject({
@@ -29,3 +36,8 @@ const ZohoPipeline = z.looseObject({
 });
 export type ZohoPipeline = z.infer<typeof ZohoPipeline>;
 export const Pipelines = z.looseObject({ pipeline: z.array(ZohoPipeline) });
+
+/** The layout a deal is in. */
+export const LayoutOfDeal = z.looseObject({
+  data: z.tuple([z.looseObject({ Layout: z.looseObject({ id: z.string().min(1) }).nullish() })]),
+});

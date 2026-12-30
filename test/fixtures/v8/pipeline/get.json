@@ -57,7 +57,8 @@
             "id": "3652397000000091023",
             "name": "Standard",
             "status": "active",
-            "visible": true
+            "visible": true,
+            "generated_type": "system"
           }
         ]
       }

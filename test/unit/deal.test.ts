@@ -40,8 +40,8 @@ const cache: FieldCache = {
 const dealFields = { fields: [stage, amount, reason] };
 const layouts = {
   layouts: [
-    { id: '11', name: 'Standard', status: 'active' },
-    { id: '12', name: 'Old', status: 'inactive' },
+    { id: '11', name: 'Standard', status: 'active', generated_type: 'system' },
+    { id: '12', name: 'Old', status: 'inactive', generated_type: 'custom' },
   ],
 };
 const inPipeline = (actual_value: string, forecast_type: string, sequence_number: number) => ({
@@ -177,10 +177,14 @@ describe('deals', () => {
   });
 
   it('sends no pipeline to an account that has none', async () => {
-    const { http, sent } = fakeHttp([saved, dealFields, { data: [{ ...deal, Pipeline: null }] }]);
+    const none = [{ layouts: [layouts.layouts[0]] }, null];
+    const { http, sent } = fakeHttp([...none, saved, dealFields, { data: [{ ...deal, Pipeline: null }] }]);
     const input = DealCreate.parse({ name: 'First order', pipelineId: 'default', stageId: 'Closed Won' });
     const got = await handlers.create(callContext(http, cache), input);
-    expect(JSON.stringify(sent[0]?.body)).not.toContain('Pipeline');
+    expect(sent[2]?.body).toEqual({
+      kind: 'json',
+      value: { data: [{ Deal_Name: 'First order', Stage: 'Closed Won' }] },
+    });
     expect(got.ok && got.value.pipelineId).toBe('default');
   });
 
@@ -201,6 +205,119 @@ describe('deals', () => {
     const got = await handlers.update(callContext(http, cache), id, { changes, options: {} });
     expect(got.ok ? 'ok' : got.error.code).toBe('validation_failed');
     expect(sent).toEqual([]);
+  });
+});
+
+describe('a pipeline of a second layout', () => {
+  const custom = { id: '13', name: 'Renewals', status: 'active', generated_type: 'custom' };
+  // The account lists its own layouts before the standard one.
+  const both = { layouts: [custom, layouts.layouts[0]] };
+  const renewals = { id: '23', actual_value: 'Renewals', display_value: 'Renewals', default: true, maps };
+  const read = [dealFields, { data: [deal] }];
+  const inLayout = (layout: string) => ({ data: [{ id, Layout: { id: layout, name: 'Any' } }] });
+  const written = (sent: ReturnType<typeof fakeHttp>['sent']) => sent.find(({ method }) => method !== 'GET')?.body;
+  const row = (fields: object) => ({ kind: 'json', value: { data: [fields] } });
+  const move = async (pipelineId: string, answers: readonly (object | null)[]) => {
+    const { http, sent } = fakeHttp([...answers, saved, ...read]);
+    const changes = DealUpdate.parse({ pipelineId, stageId: 'Closed Won' });
+    return { got: await handlers.update(callContext(http, cache), id, { changes, options: {} }), body: written(sent) };
+  };
+
+  it('is listed next to the stages of a standard layout without pipelines, which stay the default', async () => {
+    const { http } = fakeHttp([dealFields, both, { pipeline: [renewals] }, null]);
+    const got = await handlers.listPipelines(callContext(http, cache), {});
+    expect(got.ok && got.value.items.map((each) => [each.id, each.isDefault])).toEqual([
+      ['default', true],
+      ['Renewals', false],
+    ]);
+  });
+
+  it('is written with its layout on a new deal, and a pipeline of the standard one without', async () => {
+    const make = async (pipelineId: string) => {
+      const { http, sent } = fakeHttp([both, { pipeline: [renewals] }, { pipeline: [standard] }, saved, ...read]);
+      const input = DealCreate.parse({ name: 'Second', pipelineId, stageId: 'Closed Won' });
+      const got = await handlers.create(callContext(http, cache), input);
+      return got.ok ? written(sent) : got.error.issues?.[0]?.path;
+    };
+    const fields = { Deal_Name: 'Second', Stage: 'Closed Won' };
+    expect(await make('Renewals')).toEqual(row({ ...fields, Layout: { id: '13' }, Pipeline: 'Renewals' }));
+    expect(await make('Standard (Standard)')).toEqual(row({ ...fields, Pipeline: 'Standard (Standard)' }));
+    expect(await make('Unknown')).toBe('pipelineId');
+  });
+
+  it('is written next to every other field of a new deal', async () => {
+    const { http, sent } = fakeHttp([both, { pipeline: [renewals] }, null, saved, ...read]);
+    const input = DealCreate.parse({
+      name: 'Second',
+      amount: { amount: '1200.5', currency: 'EUR' },
+      pipelineId: 'Renewals',
+      stageId: 'Closed Won',
+      companyId: '3652397000000649001',
+      contactIds: ['3652397000000649020'],
+      probability: '10',
+      closeDate: '2026-06-30',
+      ownerId: '3652397000000186017',
+      source: 'Web Site',
+    });
+    expect((await handlers.create(callContext(http, cache), input)).ok).toBe(true);
+    expect(written(sent)).toEqual(
+      row({
+        Deal_Name: 'Second',
+        Amount: 1200.5,
+        Layout: { id: '13' },
+        Pipeline: 'Renewals',
+        Stage: 'Closed Won',
+        Account_Name: { id: '3652397000000649001' },
+        Contact_Name: { id: '3652397000000649020' },
+        Probability: 10,
+        Closing_Date: '2026-06-30',
+        Owner: { id: '3652397000000186017' },
+        Lead_Source: 'Web Site',
+      }),
+    );
+  });
+
+  it('is written with its layout on a deal of another layout only', async () => {
+    const found = [both, { pipeline: [renewals] }, null];
+    const stage = { Stage: 'Closed Won' };
+    const moved = await move('Renewals', [inLayout('11'), ...found]);
+    expect([moved.got.ok, moved.body]).toEqual([true, row({ ...stage, Layout: { id: '13' }, Pipeline: 'Renewals' })]);
+    expect((await move('Renewals', [inLayout('13'), ...found])).body).toEqual(row({ ...stage, Pipeline: 'Renewals' }));
+    expect((await move('default', [inLayout('13'), ...found])).body).toEqual(row({ ...stage, Layout: { id: '11' } }));
+    const unknown = await move('Unknown', [inLayout('13'), ...found]);
+    expect(unknown).toMatchObject({ got: { ok: false, error: { issues: [{ path: 'pipelineId' }] } }, body: undefined });
+  });
+
+  it('is not written when a request before the write fails, or the deal is missing', async () => {
+    const bad = { layouts: 1 };
+    const failed = async (answers: readonly object[]) => {
+      const { got, body } = await move('Renewals', answers);
+      return [got.ok ? 'ok' : got.error.code, body];
+    };
+    expect(await failed([{ data: 1 }])).toEqual(['response_invalid', undefined]);
+    expect(await failed([inLayout('11'), bad])).toEqual(['response_invalid', undefined]);
+    expect(await failed([inLayout('11'), both, { pipeline: 1 }])).toEqual(['response_invalid', undefined]);
+    const { http, sent } = fakeHttp([]);
+    const changes = DealUpdate.parse({ pipelineId: 'Renewals' });
+    const missing = await handlers.update(callContext(http, cache), RemoteId.parse('no-id'), { changes, options: {} });
+    expect([missing.ok ? 'ok' : missing.error.code, sent]).toEqual(['not_found', []]);
+    const input = DealCreate.parse({ name: 'Second', pipelineId: 'Renewals' });
+    const made = await handlers.create(callContext(fakeHttp([dealFields, bad]).http, cache), input);
+    expect(made.ok ? 'ok' : made.error.code).toBe('response_invalid');
+  });
+
+  it('is named with its layout when a lead becomes a deal, so that it is not dropped', async () => {
+    const details = { Contacts: { id: '3652397000000649020' }, Deals: { id } };
+    const { http, sent } = fakeHttp([both, { pipeline: [renewals] }, null, { data: [{ details }] }]);
+    const input = LeadConvert.parse({
+      contact: { mode: 'create' },
+      company: { mode: 'create' },
+      deal: { name: 'Second', closeDate: '2026-03-01', pipelineId: 'Renewals', stageId: 'Closed Won' },
+    });
+    expect((await handlers.convert(callContext(http, cache), id, input)).ok).toBe(true);
+    expect(written(sent)).toMatchObject({
+      value: { data: [{ Deals: { Layout: { id: '13' }, Pipeline: 'Renewals' } }] },
+    });
   });
 });
 

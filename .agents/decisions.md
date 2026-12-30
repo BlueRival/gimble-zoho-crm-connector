@@ -49,8 +49,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     else. A list leaves it empty and a query refuses it, so lists and searches read the module `DealHistory` with one more
     query for each 100 closed deals: it has a row for each stage a deal came to, and the row with an empty `Moved_To__s`
     is the present one. An `in` takes at most 100 values. A deal that is opened and closed again has the later time.
-  - pipeline: the pipelines API, read for each deal layout. A tenant without pipelines gets one pipeline from the
-    `Stage` picklist. A deal holds its pipeline and stage by name, so the stored names are the ids. The values of the
+  - pipeline: the pipelines API, read for each deal layout. A layout without pipelines gives one pipeline from
+    the `Stage` picklist, with the id `default`. A deal holds its pipeline and stage by name, so the stored names are the ids. The values of the
     `Stage` field carry the forecast type and the probability of each stage (from the vendor's SDK), so a read of deals
     reads that field too.
   - task: `Tasks`; `done` is the status `Completed`. call: `Calls`; the length is read from the field in seconds and
@@ -97,8 +97,13 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   are `permission_denied`. `429` is `rate_limited`, or `quota_exhausted` when it is the daily budget.
 - Unsettled: the API domains of the CA, SA, JP, IN and AU data centers;
   refresh request parameters and rotation; PKCE; Retry-After; how a daily-budget `429` differs from a concurrency
-  `429` (30 calls at once were all answered); the field types COQL cannot select; a deal in a layout that is not the
-  default one, which needs an account with two layouts.
+  `429` (30 calls at once were all answered); the field types COQL cannot select.
+- Settled in an account with two deal layouts on 2026-12-30: the layout every account has carries `generated_type`
+  `system` and is not always the first of the list. A deal in a pipeline of another layout has to name that layout: a
+  create without it is refused with `MAPPING_MISMATCH`, a change without it answers 200 and leaves the deal in a layout
+  that lacks the pipeline, and a lead conversion without it answers 200 and drops the pipeline. Naming a layout makes the
+  fields it requires required, so the connector names one only when the deal is in another. A conversion that names a
+  layout the account has not mapped to the layout of the lead is refused with `INVALID_DATA`.
 - Settled in an account on 2026-12-27: `GET /org` gives `iso_code`, `time_zone`, `zgid` and `mc_status` (whether the
   organization has several currencies). A query without a `where` answers `SYNTAX_ERROR`, one with a `limit` over 2,000
   `LIMIT_EXCEEDED`, and a time with fractions of a second `INVALID_QUERY`.

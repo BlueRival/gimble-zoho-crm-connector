@@ -14,8 +14,8 @@ import {
 import { textCondition } from './coql.js';
 import { withClosing } from './deal-closing.js';
 import { deletedWindowDays, readOnly, readWrite } from './features.js';
-import { dealOf, dealSent } from './map/deal.js';
-import { dealStages, placeOf } from './pipeline.js';
+import { dealOf, dealSent, type DealWrite } from './map/deal.js';
+import { dealStages, layoutFor, placeOf } from './pipeline.js';
 import { editOf, recordHandlers } from './records.js';
 import type { StageChoice } from './vendor/pipeline.js';
 
@@ -23,7 +23,7 @@ type Handler = Required<Pick<ObjectHandler<Deal, DealCreate, DealUpdate>, 'list'
   Pick<ObjectHandler<Deal, DealCreate, DealUpdate>, 'delete' | 'listDeleted' | 'search'>;
 
 const handlersWith = (stages: readonly StageChoice[]) =>
-  recordHandlers<Deal, DealUpdate>({
+  recordHandlers<Deal, DealWrite>({
     objectType: 'deal',
     module: 'Deals',
     read: (record, view) => dealOf(record, view, stages),
@@ -67,7 +67,10 @@ const create: Handler['create'] = async (ctx, input) => {
 };
 
 const update: Handler['update'] = async (ctx, id, edit) => {
-  const saved = await save(ctx, { ...editOf(edit), id });
+  const { pipelineId } = edit.changes;
+  const layout = pipelineId === undefined ? { ok: true as const, value: {} } : await layoutFor(ctx, id, pipelineId);
+  if (!layout.ok) return layout;
+  const saved = await save(ctx, { ...editOf(edit), changes: { ...edit.changes, ...layout.value }, id });
   return saved.ok ? read(ctx, saved.value) : saved;
 };
 
