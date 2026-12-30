@@ -202,7 +202,7 @@ describe('searches', () => {
 describe('the place of a new deal', () => {
   const won = { actual_value: 'Won', display_value: 'Won', forecast_type: 'Closed Won', probability: 100 };
   const stages = { fields: [{ api_name: 'Stage', pick_list_values: [won] }] };
-  const layouts = { layouts: [{ id: '11', name: 'Standard', status: 'active' }] };
+  const layouts = { layouts: [{ id: '11', name: 'Standard', status: 'active', generated_type: 'system' }] };
 
   it('must be named when the pipeline has no open stage or does not exist', async () => {
     for (const deal of [{}, { pipelineId: 'Gone' }]) {

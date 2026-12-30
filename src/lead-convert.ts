@@ -2,12 +2,14 @@
 // https://www.zoho.com/crm/developer/docs/api/v8/convert-lead.html (POST /Leads/{id}/actions/convert: Contacts and
 // Accounts name existing records, and are left out for new ones; a deal needs Deal_Name, Closing_Date, Pipeline and
 // Stage; assign_to is a user)
+// Seen in an account on 2026-12-30: a pipeline of another layout is dropped without a word unless the layout is
+// named, and a layout the account does not map to that of the lead is refused.
 // Whether a lead converts without an account is not stated, so that is refused.
 import type { JsonObject, LeadConvert, LeadConvertResult, RemoteId } from '@gimble/core';
 import { type CallContext, fail, type HttpRequest, type Outcome } from '@gimble/core/connector';
 import { classifyWrite, messages } from './classify.js';
 import { entry, invalid } from './map/record.js';
-import { pipelineSent, placeOf } from './pipeline.js';
+import { layoutSent, pipelineSent, placeOf } from './pipeline.js';
 import { request } from './records.js';
 import { Converted } from './vendor/lead.js';
 import { zohoId } from './vendor/record.js';
@@ -19,8 +21,9 @@ async function dealPart(ctx: CallContext, { deal }: LeadConvert): Promise<Outcom
   if (closeDate === undefined) return invalid('deal.closeDate', 'This CRM needs a close date on the deal.');
   const place = await placeOf(ctx, 'lead.convert', deal);
   if (!place.ok) return place;
-  const { pipelineId, stageId } = place.value;
-  const fields = { Deal_Name: name, Closing_Date: closeDate, ...pipelineSent(pipelineId), Stage: stageId };
+  const { pipelineId, stageId, layoutId } = place.value;
+  const where = { ...layoutSent(layoutId), ...pipelineSent(pipelineId), Stage: stageId };
+  const fields = { Deal_Name: name, Closing_Date: closeDate, ...where };
   return { ok: true, value: { Deals: fields } };
 }
 

@@ -89,7 +89,9 @@ describe('leads', () => {
   });
 
   it('converts a lead into an existing contact, a new company and a deal, in one call', async () => {
-    const { http, sent } = fakeHttp([done]);
+    const layouts = { layouts: [{ id: '11', name: 'Standard', status: 'active', generated_type: 'system' }] };
+    const pipeline = [{ actual_value: 'Standard', display_value: 'Standard', default: true, maps: [] }];
+    const { http, sent } = fakeHttp([layouts, { pipeline }, done]);
     const input = LeadConvert.parse({
       contact: { mode: 'existing', id: '3652397000000649020' },
       company: { mode: 'create' },
@@ -97,13 +99,13 @@ describe('leads', () => {
       ownerId: '3652397000000186017',
     });
     const got = await handlers.convert(callContext(http, cache), id, input);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({
+    expect(sent).toHaveLength(3);
+    expect(sent[2]).toMatchObject({
       method: 'POST',
       retrySafe: false,
       url: `https://www.zohoapis.eu/crm/v8/Leads/${id}/actions/convert`,
     });
-    expect(sent[0]?.body).toEqual({
+    expect(sent[2]?.body).toEqual({
       kind: 'json',
       value: {
         data: [

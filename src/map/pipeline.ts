@@ -33,38 +33,70 @@ const stageOf = (stage: AnyStage, order: number, choices: readonly StageChoice[]
   };
 };
 
-/** One pipeline of a layout and whether the layout is in use. */
-export interface Placed {
-  readonly pipeline: ZohoPipeline;
+/** One layout of deals, with its pipelines. A layout may have none. */
+export interface DealLayout {
+  readonly id: string;
+  /** Whether it is in use. */
   readonly active: boolean;
+  /** Whether a new deal that names no layout goes there. */
+  readonly standard: boolean;
+  readonly pipelines: readonly ZohoPipeline[];
 }
 
-/** Every pipeline once, the first default one of a layout in use being the default. */
-export function pipelinesOf(placed: readonly Placed[], choices: readonly StageChoice[]): readonly Pipeline[] {
-  const standard = placed.find(({ pipeline, active }) => active && pipeline.default === true);
-  const byId = new Map<string, Pipeline>();
-  for (const each of placed) {
-    const { pipeline, active } = each;
-    const stages = pipeline.maps.toSorted((a, b) => a.sequence_number - b.sequence_number);
-    const made = Pipeline.parse({
-      id: pipeline.actual_value,
-      name: pipeline.display_value,
-      stages: stages.map((stage, order) => stageOf(stage, order, choices)),
-      isDefault: each === standard,
-      status: active ? 'active' : 'archived',
-    });
-    const before = byId.get(made.id);
-    if (before === undefined || (before.status === 'archived' && active)) byId.set(made.id, made);
-  }
-  return [...byId.values()];
-}
-
-/** The one pipeline of an account without pipelines: every stage in its order. */
-export const singlePipeline = (choices: readonly StageChoice[]): Pipeline =>
+/** The one pipeline of a layout without pipelines: every stage in its order. */
+const singlePipeline = (choices: readonly StageChoice[], active: boolean): Pipeline =>
   Pipeline.parse({
     id: onlyPipeline,
     name: 'Deal stages',
     stages: choices.map((stage, order) => stageOf(stage, order, choices)),
     isDefault: true,
-    status: 'active',
+    status: active ? 'active' : 'archived',
   });
+
+/** The pipelines of one layout, each marked as the default or not of that layout. */
+function pipelinesIn({ pipelines, active }: DealLayout, choices: readonly StageChoice[]): readonly Pipeline[] {
+  if (pipelines.length === 0) return [singlePipeline(choices, active)];
+  return pipelines.map((pipeline) => {
+    const stages = pipeline.maps.toSorted((a, b) => a.sequence_number - b.sequence_number);
+    return Pipeline.parse({
+      id: pipeline.actual_value,
+      name: pipeline.display_value,
+      stages: stages.map((stage, order) => stageOf(stage, order, choices)),
+      isDefault: pipeline.default === true,
+      status: active ? 'active' : 'archived',
+    });
+  });
+}
+
+/** Every pipeline once, the first default one of a layout in use being the default. The standard layout comes first. */
+export function pipelinesOf(layouts: readonly DealLayout[], choices: readonly StageChoice[]): readonly Pipeline[] {
+  if (layouts.length === 0) return [singlePipeline(choices, true)];
+  const placed = layouts.flatMap((layout) => pipelinesIn(layout, choices));
+  const standard = placed.find(({ status, isDefault }) => status === 'active' && isDefault);
+  const byId = new Map<string, Pipeline>();
+  for (const each of placed) {
+    const before = byId.get(each.id);
+    if (before === undefined || (before.status === 'archived' && each.status === 'active')) {
+      byId.set(each.id, { ...each, isDefault: each === standard });
+    }
+  }
+  return [...byId.values()];
+}
+
+const holds = ({ pipelines }: DealLayout, pipelineId: string) =>
+  pipelineId === onlyPipeline ? pipelines.length === 0 : pipelines.some(({ actual_value: key }) => key === pipelineId);
+
+/**
+ * The layout a write has to name to put a deal in a pipeline, or none when the pipeline is in the layout the deal is in
+ * or gets by itself. Nothing at all when no layout has the pipeline.
+ */
+export function layoutToName(
+  layouts: readonly DealLayout[],
+  pipelineId: string,
+  current: string | undefined,
+): { readonly layoutId?: string } | undefined {
+  const holding = layouts.filter((layout) => holds(layout, pipelineId));
+  if (holding.some(({ id, standard }) => (current === undefined ? standard : id === current))) return {};
+  const layout = holding.find(({ active }) => active) ?? holding[0];
+  return layout === undefined ? undefined : { layoutId: layout.id };
+}

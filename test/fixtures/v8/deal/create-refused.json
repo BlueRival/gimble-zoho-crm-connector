@@ -20,6 +20,41 @@
   },
   "responses": [
     {
+      "status": 200,
+      "body": {
+        "layouts": [
+          {
+            "id": "11",
+            "name": "Standard",
+            "status": "active",
+            "generated_type": "system"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "pipeline": [
+          {
+            "id": "21",
+            "actual_value": "Standard (Standard)",
+            "display_value": "Standard",
+            "default": true,
+            "maps": [
+              {
+                "id": "31",
+                "actual_value": "Qualification",
+                "display_value": "Qualification",
+                "forecast_type": "Open",
+                "sequence_number": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "status": 202,
       "body": {
         "data": [

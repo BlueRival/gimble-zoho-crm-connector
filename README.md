@@ -131,7 +131,8 @@ new ZohoCrm({
 - Deals: list, get, create, update, delete, list deleted, and search by exact name. A deal links to one contact. Its outcome follows
   from its stage.
 - Pipelines: list and get, read only, with their stages. An account without pipelines has one pipeline of all its stages.
-  A pipeline of a layout that is not in use is archived.
+  A pipeline of a layout that is not in use is archived. A deal can go to a pipeline of any layout. Zoho then asks for the
+  fields that layout requires, and refuses to convert a lead into a layout that is not mapped to the layout of the lead.
 - Tasks, calls and meetings (Zoho's events): list, get, create, update, delete and list deleted. Each links to at most one
   contact, and to at most one company, deal or lead; a meeting does not link to a lead. A task that is done has the
   status Completed. A task's due date has no time. Without a priority, a task gets the normal one. Adding attendees
@@ -163,7 +164,6 @@ new ZohoCrm({
 
 These are taken from the documentation, or are not stated in it, and no call to the CRM has confirmed them:
 
-- Whether a deal can be put in a pipeline of a layout that is not the user's default one.
 - The answers a participant can give to a meeting.
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.

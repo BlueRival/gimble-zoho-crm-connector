@@ -29,34 +29,48 @@
     }
   },
   "request": {
-    "method": "POST",
-    "url": "https://www.zohoapis.eu/crm/v8/Deals",
-    "body": {
-      "data": [
-        {
-          "Probability": 10,
-          "Closing_Date": "2026-06-30",
-          "Owner": {
-            "id": "3652397000000186017"
-          },
-          "Lead_Source": "Web Site",
-          "Deal_Name": "First order",
-          "Amount": 1200.5,
-          "Account_Name": {
-            "id": "3652397000000649001"
-          },
-          "Pipeline": "Standard (Standard)",
-          "Stage": "Qualification",
-          "Contact_Name": {
-            "id": "3652397000000649020"
-          },
-          "Region": "north",
-          "Seats": 25
-        }
-      ]
+    "method": "GET",
+    "url": "https://www.zohoapis.eu/crm/v8/settings/layouts",
+    "query": {
+      "module": "Deals"
     }
   },
   "responses": [
+    {
+      "status": 200,
+      "body": {
+        "layouts": [
+          {
+            "id": "11",
+            "name": "Standard",
+            "status": "active",
+            "generated_type": "system"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "pipeline": [
+          {
+            "id": "21",
+            "actual_value": "Standard (Standard)",
+            "display_value": "Standard",
+            "default": true,
+            "maps": [
+              {
+                "id": "31",
+                "actual_value": "Qualification",
+                "display_value": "Qualification",
+                "forecast_type": "Open",
+                "sequence_number": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "status": 201,
       "body": {

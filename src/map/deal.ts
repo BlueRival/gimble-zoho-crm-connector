@@ -4,7 +4,7 @@
 // Whether a deal is read with the stored or the shown name of its stage is not stated, so both are understood.
 import { Deal, type DealUpdate, Decimal, type JsonObject, LocalDate } from '@gimble/core';
 import type { Outcome } from '@gimble/core/connector';
-import { pipelineSent } from '../pipeline.js';
+import { layoutSent, pipelineSent } from '../pipeline.js';
 import type { StageChoice } from '../vendor/pipeline.js';
 import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
@@ -113,13 +113,17 @@ function plainSent({ name, amount, probability, closeDate, companyId, ownerId, s
   };
 }
 
+/** A write of a deal, with the layout to name when its pipeline is in another one than the deal. */
+export type DealWrite = DealUpdate & { readonly layoutId?: string };
+
 /** The deal fields to send for a create or an update of a deal. The fields to clear are emptied first. */
-export function dealSent(changes: DealUpdate, view: View, clear: readonly string[]): Outcome<JsonObject> {
+export function dealSent(changes: DealWrite, view: View, clear: readonly string[]): Outcome<JsonObject> {
   const { amount, lostReason } = changes;
   return joinParts([
     { ok: true, value: clearedSent(dealUnified, clear, view) },
     { ok: true, value: plainSent(changes) },
-    { ok: true, value: { ...pipelineSent(changes.pipelineId), ...entry('Stage', changes.stageId) } },
+    { ok: true, value: { ...layoutSent(changes.layoutId), ...pipelineSent(changes.pipelineId) } },
+    { ok: true, value: entry('Stage', changes.stageId) },
     contactSent(changes.contactIds),
     keptPart('lostReason', entry('Reason_For_Loss__s', lostReason), view),
     customSent(changes.customFields, view),
