@@ -1,6 +1,7 @@
-const { connect } = require('@gimble/core');
-const { zohoCrm: connector } = require('@gimble/zoho-crm');
+const { createCore } = require('@gimble/core');
+const { ZohoCrm } = require('@gimble/zoho-crm');
 
-if (typeof connector.configure !== 'function') throw new Error('The connector has no configure function.');
-if (typeof connect !== 'function') throw new Error('The core has no connect function.');
+if (new ZohoCrm({ clientId: 'client-1', clientSecret: 'secret-1' }).name !== 'zoho-crm')
+  throw new Error('The connector has no name.');
+if (typeof createCore !== 'function') throw new Error('The core has no createCore function.');
 console.log('Loaded with require.');

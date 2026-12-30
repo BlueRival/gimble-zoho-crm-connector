@@ -6,6 +6,7 @@
 import { Instant } from '@gimble/core';
 import {
   type AuthContext,
+  type BrowserSignIn,
   type ConnectorAuth,
   Credentials,
   fail,
@@ -70,7 +71,7 @@ async function organization(ctx: AuthContext, credentials: Credentials): Promise
   if (!got.ok) return got;
   const [{ id, company_name: name }] = got.value.value.org;
   const tenant = { tenantId: id, attributes: {}, ...(name ? { name } : {}) };
-  return { ok: true, value: SignedIn.parse({ credentials, tenants: [tenant] }) };
+  return { ok: true, value: SignedIn.parse({ credentials, tenant }) };
 }
 
 const post = (url: string, operation: string): HttpRequest => ({
@@ -113,22 +114,33 @@ function tokenFrom({ clientId, clientSecret }: Options) {
   };
 }
 
-/** The auth functions for the options. */
+/**
+ * The sign-in of a person at the data center of the options. The browser comes back with `code`, `state` and
+ * `accounts-server`, the server of the person's own data center.
+ */
+const browserSignIn = (options: Options, token: ReturnType<typeof tokenFrom>): BrowserSignIn => ({
+  fields: [],
+  // The docs name no PKCE parameters.
+  pkce: false,
+  authorizationUrl: ({ returnUrl, state }) => {
+    const query = { client_id: options.clientId, redirect_uri: returnUrl, state, scope: scopes };
+    const asked = new URLSearchParams({ ...query, response_type: 'code', access_type: 'offline' });
+    return { ok: true, value: `${authorizeUrl(dataCenters[options.dataCenter])}?${asked.toString()}` };
+  },
+  exchange: async (ctx, { returnUrl, returned }) => {
+    const form = { grant_type: 'authorization_code', code: returned['code'] ?? '', redirect_uri: returnUrl };
+    const got = await token(ctx, returned['accounts-server'], form);
+    return got.ok ? organization(ctx, got.value) : got;
+  },
+});
+
+/** The one way to sign in: through the browser. */
 export function authFor(options: Options): ConnectorAuth {
   const token = tokenFrom(options);
   return {
     apply,
     revoke,
-    authorizationUrl: ({ redirectUri, state }) => {
-      const query = { client_id: options.clientId, redirect_uri: redirectUri, state, scope: scopes };
-      const asked = new URLSearchParams({ ...query, response_type: 'code', access_type: 'offline' });
-      return `${authorizeUrl(dataCenters[options.dataCenter])}?${asked.toString()}`;
-    },
-    exchange: async (ctx, { redirectUri, callbackParams }) => {
-      const form = { grant_type: 'authorization_code', code: callbackParams['code'] ?? '', redirect_uri: redirectUri };
-      const got = await token(ctx, callbackParams['accounts-server'], form);
-      return got.ok ? organization(ctx, got.value) : got;
-    },
+    oauth: browserSignIn(options, token),
     refresh: async (ctx, credentials) => {
       if (credentials.kind !== 'oauth' || credentials.refreshToken === undefined) {
         return fail('auth_required', 'These credentials cannot be refreshed. Sign in again.');

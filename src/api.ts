@@ -19,7 +19,6 @@ export const dataCenters = {
   ca: { accounts: 'accounts.zohocloud.ca', api: 'zohoapis.ca' },
 } as const;
 export type DataCenter = (typeof dataCenters)[keyof typeof dataCenters];
-export type DataCenterName = keyof typeof dataCenters;
 
 const environments = ['www', 'sandbox', 'developer'] as const;
 
@@ -40,8 +39,6 @@ export const scopes = [
   'ZohoCRM.org.READ',
   'ZohoCRM.settings.ALL',
   'ZohoCRM.coql.READ',
-  'ZohoCRM.notifications.CREATE',
-  'ZohoCRM.notifications.DELETE',
   'ZohoSearch.securesearch.READ',
 ].join(',');
 

@@ -1,10 +1,11 @@
+import { LimitRule } from '@gimble/core/connector';
 import { z } from 'zod';
 import { API_VERSION } from './api.js';
 
 const Secret = z.string().min(1);
 const secret = Secret.exactOptional();
 
-/** What the operator passes to the Zoho CRM connector. */
+/** The settings of the operator, set once for every account. */
 export const Options = z
   .strictObject({
     /** The client id of the operator's server-based client. It is the same in every data center. */
@@ -31,7 +32,12 @@ export const Options = z
     /** The data center where sign-in starts. Zoho sends users of most others on to their own. China needs `cn`. */
     dataCenter: z.enum(['us', 'eu', 'in', 'au', 'jp', 'cn', 'sa', 'ca']).default('us'),
     defaultVersion: z.enum([API_VERSION]).exactOptional(),
+    /** The request limits, in place of the connector's own. For accounts on a plan that allows more. */
+    limits: z.array(LimitRule).readonly().exactOptional(),
+    /** How long one try of a request may take. The default is 30 seconds. */
     timeoutMs: z.number().int().positive().exactOptional(),
   })
   .readonly();
 export type Options = z.infer<typeof Options>;
+/** What `new ZohoCrm()` takes. */
+export type ZohoCrmOptions = z.input<typeof Options>;
