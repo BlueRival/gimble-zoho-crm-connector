@@ -6,7 +6,7 @@ import { companies } from '../../src/company.js';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
 import { fields } from '../../src/fields.js';
-import { zohoCrm } from '../../src/index.js';
+import { ZohoCrm } from '../../src/index.js';
 import { convertLead } from '../../src/lead-convert.js';
 import { meetings } from '../../src/meeting.js';
 import { notes } from '../../src/note.js';
@@ -40,11 +40,9 @@ const convertInput = (deal: JsonObject) =>
   });
 
 describe('options', () => {
-  it('refuses options without a client secret, or with a data center that does not exist', () => {
-    expect(() => zohoCrm.configure({ clientId: 'client-1' })).toThrow(UsageError);
-    expect(() => zohoCrm.configure({ clientId: 'client-1', clientSecret: 's', dataCenter: 'xx' })).toThrow(
-      /dataCenter/,
-    );
+  it('refuses options without a client id, or with an empty secret for a data center', () => {
+    expect(() => new ZohoCrm({ clientId: '', clientSecret: 's' })).toThrow(UsageError);
+    expect(() => new ZohoCrm({ clientId: 'client-1', clientSecret: { eu: '' } })).toThrow(/clientSecret/);
   });
 });
 

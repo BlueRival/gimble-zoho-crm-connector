@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.19 - 2026-12-30
+
+- Breaking: `ZohoCrm` replaces the earlier exports, and needs `@gimble/core` 0.0.208 or later.
+- Breaking: reports of changes are gone until version 2 of gimble.
+- Added: the `limits` option.
+- Fixed: the `timeoutMs` option.
+
 ## 0.0.18 - 2026-12-29
 
 - Added: `closedAt` of a deal, the moment it was won or lost.

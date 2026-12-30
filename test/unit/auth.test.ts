@@ -21,23 +21,29 @@ const signedIn = {
 
 function auth(clientSecret: string | Record<string, string> = 'secret-1') {
   const made = authFor(Options.parse({ clientId: 'client-1', clientSecret }));
-  if (!made.authorizationUrl || !made.exchange || !made.refresh || !made.revoke) throw new Error('oauth');
-  return { url: made.authorizationUrl, exchange: made.exchange, refresh: made.refresh, revoke: made.revoke };
+  if (!made.oauth || !made.refresh || !made.revoke) throw new Error('oauth');
+  return { ...made.oauth, refresh: made.refresh, revoke: made.revoke };
 }
-const exchange = (http: Parameters<typeof authContext>[0], callbackParams: Record<string, string>, secret?: object) =>
+const exchange = (http: Parameters<typeof authContext>[0], returned: Record<string, string>, secret?: object) =>
   auth(secret === undefined ? undefined : { ...secret }).exchange(authContext(http), {
-    redirectUri: 'https://a.test/cb',
-    callbackParams,
-    attributes: {},
+    returnUrl: 'https://a.test/cb',
+    returned,
+    values: {},
   });
 
 describe('auth', () => {
   it('asks for offline access, so a refresh token comes back', () => {
-    const url = new URL(auth().url({ redirectUri: 'https://a.test/cb', state: 's1', attributes: {} }));
+    const made = auth().authorizationUrl({ returnUrl: 'https://a.test/cb', state: 's1', values: {} });
+    const url = new URL(made.ok ? made.value : '');
     expect(url.origin + url.pathname).toBe('https://accounts.zoho.com/oauth/v2/auth');
     expect(url.searchParams.get('access_type')).toBe('offline');
     expect(url.searchParams.get('state')).toBe('s1');
     expect(url.searchParams.get('scope')).toContain('ZohoCRM.org.READ');
+  });
+
+  it('asks for no scope that only webhooks need', () => {
+    const made = auth().authorizationUrl({ returnUrl: 'https://a.test/cb', state: 's1', values: {} });
+    expect(made.ok && made.value).not.toContain('notifications');
   });
 
   it('sends the code to the accounts server the redirect names, then reads the organization', async () => {
@@ -53,7 +59,7 @@ describe('auth', () => {
     });
     expect(got).toMatchObject({
       ok: true,
-      value: { credentials: signedIn, tenants: [{ tenantId: '5725767000000020005', name: 'Example Co' }] },
+      value: { credentials: signedIn, tenant: { tenantId: '5725767000000020005', name: 'Example Co' } },
     });
   });
 

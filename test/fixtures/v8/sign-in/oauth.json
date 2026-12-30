@@ -1,6 +1,6 @@
 {
   "source": "https://www.zoho.com/crm/developer/docs/api/v8/access-refresh.html",
-  "callbackParams": {
+  "returned": {
     "code": "code-1",
     "location": "eu",
     "accounts-server": "https://accounts.zoho.eu"

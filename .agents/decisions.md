@@ -5,7 +5,9 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 
 - Notes: `vendors/zoho-crm.md`.
 - API: REST API version 8, pinned in one constant. `apiBase` is `<api_domain>/crm/v8`.
-- Auth: `authorization_code` only, as a server-based client, with `access_type=offline` so a refresh token comes
+- Sign-in: `oauth` only. Zoho sends `state` back to the return address: its pages do not say so, and each of the
+  sign-ins made in an account in December 2026 had it. A refusal comes back with `error=access_denied`; whether `state`
+  comes with it is not known. The app is made as a server-based client, with `access_type=offline` so a refresh token comes
   back. Zoho has no static API key; a self-client refresh token made by the host for its own account is stored as an
   ordinary OAuth grant. Data centers: the redirect carries `accounts-server`, and `exchange` sends the code to that
   accounts server (any other host fails with `invalid_client`). The token response's `api_domain` is kept in
@@ -14,8 +16,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   one per data center. Access tokens last 60 minutes. Refresh tokens do not expire, but a user keeps at most
   20 and the 21st invalidates the oldest (a README note says so). The vendor allows 10 refreshes per 10 minutes per
   refresh token, which core's refresh coordination keeps far below. `pkce: false` (not documented).
-  `refreshTokenRotation: 'unknown'`. Revoke endpoint exists.
-- Tenancy: `one_per_grant`: tokens belong to one organization in one environment (production, sandbox, developer;
+  Whether a refresh ever gives a new refresh token is not known. Revoke endpoint exists.
+- One organization per sign-in: tokens belong to one organization in one environment (production, sandbox, developer;
   the consent screen asks which organization). `tenant.tenantId` is the organization id from the organization
   endpoint (unsettled). `TenantSettings` from the same endpoint.
 - allowedHosts: one table in one constant, per data center: the accounts server (`accounts.zoho.com`,
@@ -86,8 +88,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 - Money: the organization's home currency unless the tenant has more than one currency (unsettled).
 - Limits: the daily budget is in credits per call over a rolling 24 hours, which the limiter does not count, so there
   is no `daily_quota` rule; quota readings from the remaining-credits header, which the vendor sends only past half
-  the budget. `concurrency` per tenant 5 by default (the Free edition; hosts on paid editions override with 10 to
-  25), and `concurrency` 10 for every `<object>.list` operation and `lead.convert`, which the vendor counts
+  the budget. `concurrency` per tenant 5 by default (the Free edition; the option `limits` replaces it, with 10 to
+  25 on paid editions), and `concurrency` 10 for every `<object>.list` operation and `lead.convert`, which the vendor counts
   separately.
 - Errors: `{ code, details, message, status }`, per record. `INVALID_DATA`, `MANDATORY_NOT_FOUND`,
   `REQUIRED_PARAM_MISSING` are `validation_failed`. `DUPLICATE_DATA` is `duplicate`. `ID_ALREADY_CONVERTED` is
@@ -117,7 +119,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
     one takes it away.
   - A task without a priority gets `Normal`, so the priority cannot be cleared.
 
-- Changes: proof `watch`, with one notification channel for all the modules of a watch and the secret as its token, which
+- Webhooks are for version 2 of gimble (https://github.com/BlueRival/gimble/issues/80). The connector read them until
+  0.0.18, whose `src/changes.ts` holds the working code. How it worked: one notification channel for all the modules of a watch and the secret as its token, which
   comes back in the body. A channel lasts a week at most, and one hour when more is asked, so it is opened for a week less
   five minutes, and `endsAt` is the earliest expiry in the answer. Notes and pipelines have no notifications. A
   notification names no account, and gives the time it was sent and not the time of the change, so there is no `at`.
@@ -130,5 +133,6 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   - A merge of two companies sends nothing within a minute, neither for the one that is gone nor for the one that is left.
   - A converted lead sends an `update`, and the company and the contact it became an `insert` each.
   - Closing a channel that is closed answers 400 `NOT_SUBSCRIBED`, which is `not_found`.
-- Unsettled for changes: a channel with `users.all` is opened, but whether a change of a user is reported has not been
+- The sign-in asked for `ZohoCRM.notifications.CREATE` and `ZohoCRM.notifications.DELETE` then, and no longer does.
+- Unsettled for webhooks: a channel with `users.all` is opened, but whether a change of a user is reported has not been
   seen; whether a merge of contacts, leads or deals is reported.
