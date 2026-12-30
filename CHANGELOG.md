@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.20 - 2026-12-30
+
+- Fixed: a deal can be created in, moved to, and converted into a pipeline of a layout that is not the standard one.
+- Fixed: the default pipeline is the one of the standard layout, whatever the order Zoho lists the layouts in.
+
 ## 0.0.19 - 2026-12-30
 
 - Breaking: `ZohoCrm` replaces the earlier exports, and needs `@gimble/core` 0.0.208 or later.
