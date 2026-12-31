@@ -17,11 +17,13 @@ import { fakeClock } from '@gimble/core/testkit';
 
 /**
  * An HTTP client that answers each request with the next body in `bodies`, and keeps the requests. A null is an empty
- * answer with status 204. The classifier decides about each answer, as it does in core.
+ * answer with status 204. The classifier decides about each answer, as it does in core. No deal has contact roles: a
+ * request for them gets the empty answer, and is not kept.
  */
 export function fakeHttp(bodies: readonly (object | null)[]) {
   const sent: HttpRequest[] = [];
   const answer = (request: HttpRequest, classify: Classifier): Outcome<HttpResponse> => {
+    if (request.url.endsWith('/Contact_Roles')) return { ok: true, value: { status: 204, headers: {}, bodyText: '' } };
     sent.push(request);
     const body = bodies[sent.length - 1];
     const bodyText = body === null ? '' : JSON.stringify(body ?? {});

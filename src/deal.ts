@@ -11,13 +11,16 @@ import {
   type ObjectHandler,
   type Outcome,
 } from '@gimble/core/connector';
+import { messages } from './classify.js';
 import { textCondition } from './coql.js';
 import { withClosing } from './deal-closing.js';
+import { contactsOf, takeOff, turnsOf, withContacts } from './deal-contacts.js';
 import { deletedWindowDays, readOnly, readWrite } from './features.js';
 import { dealOf, dealSent, type DealWrite } from './map/deal.js';
 import { dealStages, layoutFor, placeOf } from './pipeline.js';
 import { editOf, recordHandlers } from './records.js';
 import type { StageChoice } from './vendor/pipeline.js';
+import { zohoId } from './vendor/record.js';
 
 type Handler = Required<Pick<ObjectHandler<Deal, DealCreate, DealUpdate>, 'list' | 'get' | 'create' | 'update'>> &
   Pick<ObjectHandler<Deal, DealCreate, DealUpdate>, 'delete' | 'listDeleted' | 'search'>;
@@ -35,7 +38,9 @@ const { save, remove, listDeleted } = handlersWith([]);
 
 const list: Handler['list'] = async (ctx, query) => {
   const stages = await dealStages(ctx, 'deal.list');
-  return stages.ok ? handlersWith(stages.value).list(ctx, query) : stages;
+  if (!stages.ok) return stages;
+  const page = await handlersWith(stages.value).list(ctx, query);
+  return page.ok ? withContacts(ctx, 'deal.list', page.value) : page;
 };
 
 async function search(ctx: CallContext, { field, value, cursor }: SearchQuery): Promise<Outcome<Page<Deal>>> {
@@ -48,29 +53,65 @@ async function search(ctx: CallContext, { field, value, cursor }: SearchQuery): 
   const found = handlersWith(stages.value).search;
   const page = await found(ctx, { condition, ...(cursor === undefined ? {} : { cursor }) });
   if (!page.ok) return page;
-  return {
-    ok: true,
-    value: { ...page.value, items: page.value.items.filter((deal) => normalizeName(deal.name) === name) },
-  };
+  const items = page.value.items.filter((deal) => normalizeName(deal.name) === name);
+  return withContacts(ctx, 'deal.search', { ...page.value, items });
 }
 
 async function read(ctx: CallContext, id: RemoteId, fields?: readonly FieldKey[]): Promise<Outcome<Deal>> {
   const stages = await dealStages(ctx, 'deal.get');
-  return stages.ok ? handlersWith(stages.value).get(ctx, id, fields) : stages;
+  if (!stages.ok) return stages;
+  const deal = await handlersWith(stages.value).get(ctx, id, fields);
+  if (!deal.ok) return deal;
+  const whole = await withContacts(ctx, 'deal.get', { items: [deal.value] });
+  return whole.ok ? { ok: true, value: whole.value.items[0] ?? deal.value } : whole;
+}
+
+/** Makes each of these the main contact of a deal, in turn. */
+async function takeTurns(ctx: CallContext, id: RemoteId, contacts: readonly RemoteId[]): Promise<Outcome<void>> {
+  for (const contact of contacts) {
+    const saved = await save(ctx, { changes: { contactIds: [contact] }, clear: [], id });
+    if (!saved.ok) return saved;
+  }
+  return { ok: true, value: undefined };
 }
 
 const create: Handler['create'] = async (ctx, input) => {
   const place = await placeOf(ctx, 'deal.create', input);
   if (!place.ok) return place;
-  const saved = await save(ctx, { changes: { ...input, ...place.value }, clear: [] });
-  return saved.ok ? read(ctx, saved.value) : saved;
+  const turns = turnsOf(input.contactIds ?? []);
+  const changes = { ...input, ...place.value, contactIds: turns.slice(0, 1) };
+  const saved = await save(ctx, { changes, clear: [] });
+  if (!saved.ok) return saved;
+  const linked = await takeTurns(ctx, saved.value, turns.slice(1));
+  if (linked.ok) return read(ctx, saved.value);
+  return { ...linked, error: { ...linked.error, partial: [{ objectType: 'deal', id: saved.value }] } };
 };
 
+/** Changes a deal so that it has exactly these contacts. The first request carries the other changes. */
+async function saveWithContacts(
+  ctx: CallContext,
+  edit: ReturnType<typeof editOf<DealWrite>> & { readonly id: RemoteId },
+  wanted: readonly RemoteId[],
+): Promise<Outcome<RemoteId>> {
+  const held = await contactsOf(ctx, 'deal.update', edit.id);
+  if (!held.ok) return held;
+  const turns = turnsOf(wanted, held.value);
+  const saved = await save(ctx, { ...edit, changes: { ...edit.changes, contactIds: turns.slice(0, 1) } });
+  if (!saved.ok) return saved;
+  const linked = await takeTurns(ctx, edit.id, turns.slice(1));
+  if (!linked.ok) return linked;
+  const left = await takeOff(ctx, edit.id, wanted);
+  return left.ok ? saved : left;
+}
+
 const update: Handler['update'] = async (ctx, id, edit) => {
-  const { pipelineId } = edit.changes;
+  if (!zohoId.test(id)) return fail('not_found', messages.missing);
+  const { pipelineId, contactIds } = edit.changes;
   const layout = pipelineId === undefined ? { ok: true as const, value: {} } : await layoutFor(ctx, id, pipelineId);
   if (!layout.ok) return layout;
-  const saved = await save(ctx, { ...editOf(edit), changes: { ...edit.changes, ...layout.value }, id });
+  const whole = { ...editOf(edit), changes: { ...edit.changes, ...layout.value }, id };
+  const wanted = whole.clear.includes('contactIds') ? [] : contactIds;
+  const saved = wanted === undefined ? await save(ctx, whole) : await saveWithContacts(ctx, whole, wanted);
   return saved.ok ? read(ctx, saved.value) : saved;
 };
 
