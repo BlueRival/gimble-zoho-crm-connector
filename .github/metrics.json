@@ -1,7 +1,7 @@
 {
   "coverage": {
     "lines": 99.74,
-    "branches": 92.81,
+    "branches": 92.84,
     "functions": 100,
     "statements": 99.45
   },
@@ -9,7 +9,7 @@
   "lintWarnings": 0,
   "vulnerabilities": 0,
   "size": {
-    "bytes": 1202817,
+    "bytes": 1209687,
     "ceiling": 25682113,
     "comparables": [
       {

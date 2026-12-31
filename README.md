@@ -96,7 +96,20 @@ const { id, url } = await zoho.auth.oauth.create({
 });
 ```
 
-With a self client of the customer:
+With a self client of the customer and a code made with it. This is what Zoho recommends for an integration that uses a self
+client:
+
+```js
+const made = await zoho.auth.key.create({
+  dataCenter: 'us',
+  clientId: '...',
+  clientSecret: '...',
+  code: '1000...',
+});
+// { ok: true, id: '...' }
+```
+
+With a self client of the customer and no code:
 
 ```js
 const made = await zoho.auth.clientCredentials.create({
@@ -105,7 +118,6 @@ const made = await zoho.auth.clientCredentials.create({
   clientSecret: '...',
   organizationId: '...',
 });
-// { ok: true, id: '...' }
 ```
 
 Then read and write:
@@ -126,10 +138,14 @@ With a self client, from Zoho: [Self client](https://www.zoho.com/crm/developer/
 
 1. Open the [API console](https://api-console.zoho.com), choose **Self Client** and click **CREATE NOW**.
 2. Copy the client id and the client secret from the **Client Secret** tab.
-3. Copy the organization id: in Zoho CRM, click your picture, then the name of the organization.
+3. For a code, open the **Generate Code** tab and enter these scopes:
+   `ZohoCRM.modules.ALL,ZohoCRM.users.READ,ZohoCRM.org.READ,ZohoCRM.settings.ALL,ZohoCRM.coql.READ,ZohoSearch.securesearch.READ`.
+   Choose the longest time, enter a description, click **CREATE**, and pick the organization. A code works once and ends
+   within minutes, so enter it at once.
+4. Without a code, copy the organization id instead: in Zoho CRM, click your picture, then the name of the organization.
 
-A link made this way has no refresh token to revoke. After you remove it, its last access token ends within an hour. Zoho
-recommends this way for work that is done once, such as a migration, and the first way for an integration.
+Removing a link that was made with a code revokes its refresh token. One made without a code has none: its last access token
+ends within an hour.
 
 ## Request limits
 
@@ -196,7 +212,7 @@ new ZohoCrm({
 
 These are taken from the documentation, or are not stated in it, and no call to the CRM has confirmed them:
 
-- A sign-in with a self client: the token for client credentials.
+- A sign-in with a self client: the token for client credentials, and the trade of a code without a redirect address.
 - The answers a participant can give to a meeting.
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
