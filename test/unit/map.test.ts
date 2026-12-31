@@ -75,6 +75,13 @@ describe('amounts', () => {
     expect(await sentFor({ annualRevenue: { amount: '10', currency: 'USD' } })).toBe('annualRevenue');
   });
 
+  it.each([
+    ['an amount', { annualRevenue: { amount: '10', currency: 'GBP' } }, 'annualRevenue'],
+    ['the field Currency', { customFields: { Currency: { type: 'enum', value: 'GBP' } } }, 'customFields.Currency'],
+  ])('refuses a currency the organization does not have, in %s', async (_name, changes, path) => {
+    expect(await sentFor(changes, several)).toBe(path);
+  });
+
   it('refuses two currencies in one record', async () => {
     const customFields = { Budget: { type: 'money', value: { amount: '5', currency: 'EUR' } } };
     const changes = { annualRevenue: { amount: '10', currency: 'USD' }, customFields };

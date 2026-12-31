@@ -206,7 +206,7 @@ new ZohoCrm({
   the same second is not noticed. For a delete the connector reads the time first, so neither is a change in the moment
   between that and the delete.
 - Settings: the home currency and time zone of the organization. An amount in another currency can be written only in an
-  organization with several currencies.
+  organization that has that currency. Otherwise the write returns `validation_failed`.
 
 ## Not yet checked against a Zoho CRM organization
 

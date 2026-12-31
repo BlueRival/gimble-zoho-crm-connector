@@ -82,6 +82,9 @@ export type AmountAt = readonly [path: string, currency: string | undefined];
 
 const currencyKey = 'Currency';
 
+const unknownCurrency =
+  'This CRM account does not have this currency. The field that holds the currency of a record lists those it has.';
+
 const oneCurrency =
   'A record keeps all its amounts in one currency. Give every amount of the write in the same currency.';
 
@@ -100,7 +103,8 @@ function currenciesOf(
 
 /**
  * The currency of the record to send with its amounts. In an org with several currencies the record takes the one the
- * amounts name, so that they are kept as given. In an org with one, only that currency can be named.
+ * amounts name, so that they are kept as given. One the org does not have is refused here, because the vendor stores
+ * such a new record in the home currency, with no error. In an org with one, only that currency can be named.
  */
 export function currencySent(
   { definitions, settings }: View,
@@ -113,8 +117,12 @@ export function currencySent(
   const [path, currency] = first;
   const other = named.find(([, code]) => code !== currency);
   if (other !== undefined) return invalid(other[0], oneCurrency);
-  if (definitions.some(({ key }) => key === currencyKey)) return { ok: true, value: { [currencyKey]: currency } };
-  return currency === settings.defaultCurrency ? { ok: true, value: {} } : invalid(path, sameCurrency);
+  const field = definitions.find(({ key }) => key === currencyKey);
+  if (field === undefined) {
+    return currency === settings.defaultCurrency ? { ok: true, value: {} } : invalid(path, sameCurrency);
+  }
+  const known = field.options?.some(({ key }) => key === currency) ?? true;
+  return known ? { ok: true, value: { [currencyKey]: currency } } : invalid(path, unknownCurrency);
 }
 
 export function customSent(customFields: CustomFieldWrite | undefined, { definitions }: View): Part {
