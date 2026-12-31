@@ -2,7 +2,7 @@ import { type FieldDefinition, Instant, type JsonObject, LeadConvert, RemoteId }
 import { Credentials, type FieldCache, type Outcome, TenantSettings, UsageError } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
 import { authFor } from '../../src/auth.js';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { contacts } from '../../src/contact.js';
 import { deals } from '../../src/deal.js';
 import { fields } from '../../src/fields.js';
@@ -35,7 +35,7 @@ const codeOf = (got: Ended | undefined) => (got?.ok === true ? 'ok' : got?.error
 const convertInput = (deal: JsonObject) =>
   LeadConvert.parse({
     contact: { mode: 'create' },
-    company: { mode: 'create' },
+    organization: { mode: 'create' },
     deal: { name: 'First order', closeDate: '2026-03-01', ...deal },
   });
 
@@ -52,9 +52,9 @@ describe('an id that is not one of the vendor', () => {
     const ctx = callContext(http);
     const edit = { changes: {}, options: {} };
     const got = [
-      await companies.get?.(ctx, strange, {}),
-      await companies.update?.(ctx, strange, edit),
-      await companies.delete?.(ctx, strange, {}),
+      await organizations.get?.(ctx, strange, {}),
+      await organizations.update?.(ctx, strange, edit),
+      await organizations.delete?.(ctx, strange, {}),
       await tasks.update(ctx, strange, edit),
       await meetings.get(ctx, strange, {}),
       await notes.get(ctx, strange),
@@ -76,7 +76,7 @@ describe('a cursor from elsewhere', () => {
     const got = [
       await users.list?.(ctx, { cursor }),
       await notes.list(ctx, { cursor }),
-      await companies.listDeleted?.(ctx, { since, cursor }),
+      await organizations.listDeleted?.(ctx, { since, cursor }),
       await contacts.search?.(ctx, { field: 'phone', value: '5550100', cursor }),
     ];
     expect(got.map(codeOf)).toEqual(got.map(() => 'validation_failed'));
@@ -102,9 +102,9 @@ describe('an answer Gimble cannot read', () => {
     const got = [
       await users.list?.(ctx, {}),
       await users.get?.(ctx, id, {}),
-      await companies.list?.(ctx, {}),
-      await companies.get?.(ctx, id, {}),
-      await companies.listDeleted?.(ctx, { since }),
+      await organizations.list?.(ctx, {}),
+      await organizations.get?.(ctx, id, {}),
+      await organizations.listDeleted?.(ctx, { since }),
       await notes.list(ctx, {}),
       await notes.get(ctx, id),
     ];
@@ -129,7 +129,7 @@ describe('an answer Gimble cannot read', () => {
       await pipelines.get?.(ctx, id, {}),
       await deals.get(ctx, id, {}),
       await convertLead(ctx, id, convertInput({ stageId: 'Won' })),
-      await fields.list(ctx, 'company', undefined),
+      await fields.list(ctx, 'organization', undefined),
       await fields.settings(ctx),
       await auth.refresh?.(authContext(http), Credentials.parse({ ...refresh, attributes })),
     ];
@@ -140,12 +140,12 @@ describe('an answer Gimble cannot read', () => {
     const { http, sent } = fakeHttp([]);
     const down = cacheOf({ ok: false, error: { code: 'unavailable', message: 'down', retryable: true } });
     const got = [
-      await companies.list?.(callContext(http, down), {}),
-      await companies.get?.(callContext(http, down), id, {}),
-      await companies.create?.(callContext(http, down), { name: 'Example Co' }),
+      await organizations.list?.(callContext(http, down), {}),
+      await organizations.get?.(callContext(http, down), id, {}),
+      await organizations.create?.(callContext(http, down), { name: 'Example Co' }),
       await contacts.search?.(callContext(http, down), { field: 'phone', value: '5550100' }),
       await contacts.search?.(callContext(http, down), { field: 'email', value: 'ada@example.test' }),
-      await companies.list?.(callContext(http, noSettings), {}),
+      await organizations.list?.(callContext(http, noSettings), {}),
     ];
     expect(got.map(codeOf)).toEqual(got.map(() => 'unavailable'));
     expect(sent).toEqual([]);
@@ -156,8 +156,8 @@ describe('an answer Gimble cannot read', () => {
     const ctx = callContext(http);
     const got = [
       await users.list?.(ctx, {}),
-      await companies.list?.(ctx, {}),
-      await companies.listDeleted?.(ctx, { since }),
+      await organizations.list?.(ctx, {}),
+      await organizations.listDeleted?.(ctx, { since }),
       await contacts.search?.(ctx, { field: 'phone', value: '5550100' }),
       await notes.list(ctx, {}),
     ];
@@ -176,14 +176,14 @@ describe('an answer Gimble cannot read', () => {
 });
 
 describe('searches', () => {
-  it('finds a company by domain, and drops the domains that only contain it', async () => {
+  it('finds an organization by domain, and drops the domains that only contain it', async () => {
     const rows = ['https://www.example.test/a', 'https://example.test.evil'].map((Website, at) => ({
       id: `365239700000064901${at}`,
       Account_Name: 'Example Co',
       Website,
     }));
     const { http, sent } = fakeHttp([{ data: rows }]);
-    const got = await companies.search?.(callContext(http), { field: 'domain', value: 'Example.test' });
+    const got = await organizations.search?.(callContext(http), { field: 'domain', value: 'Example.test' });
     expect(JSON.stringify(sent[0]?.body)).toContain("Website like '%example.test%'");
     expect(got?.ok === true && got.value.items.map(({ domain }) => domain)).toEqual(['example.test']);
   });
@@ -192,8 +192,8 @@ describe('searches', () => {
     const { http, sent } = fakeHttp([]);
     const ctx = callContext(http);
     const empty = { ok: true, value: { items: [] } };
-    expect(await companies.search?.(ctx, { field: 'name', value: "'%'" })).toEqual(empty);
-    expect(codeOf(await companies.search?.(ctx, { field: 'email', value: 'x' }))).toBe('unsupported');
+    expect(await organizations.search?.(ctx, { field: 'name', value: "'%'" })).toEqual(empty);
+    expect(codeOf(await organizations.search?.(ctx, { field: 'email', value: 'x' }))).toBe('unsupported');
     expect(codeOf(await contacts.search?.(ctx, { field: 'domain', value: 'x' }))).toBe('unsupported');
     expect(sent).toEqual([]);
   });

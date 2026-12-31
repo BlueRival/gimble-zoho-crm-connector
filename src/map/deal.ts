@@ -37,7 +37,7 @@ export const dealUnified: UnifiedFields = {
   Probability: 'probability',
   Closing_Date: 'closeDate',
   Reason_For_Loss__s: 'lostReason',
-  Account_Name: 'companyId',
+  Account_Name: 'organizationId',
   Contact_Name: 'contactIds',
   Owner: 'ownerId',
   Lead_Source: 'source',
@@ -85,7 +85,7 @@ export function dealOf(record: Row, view: View, stages: readonly StageChoice[]):
     ...entry('probability', decimalAt(record, 'Probability')),
     ...entry('closeDate', LocalDate.safeParse(text(record, 'Closing_Date')).data),
     ...entry('lostReason', text(record, 'Reason_For_Loss__s')),
-    ...entry('companyId', linkedId(record['Account_Name'])),
+    ...entry('organizationId', linkedId(record['Account_Name'])),
     ...entry('ownerId', linkedId(record['Owner'])),
     ...entry('source', choice(record, 'Lead_Source', view)),
     ...placeOf(record, view, stages),
@@ -101,13 +101,13 @@ function contactSent(contactIds: DealUpdate['contactIds']): Part {
   return { ok: true, value: { Contact_Name: first === undefined ? null : { id: first } } };
 }
 
-function plainSent({ name, amount, probability, closeDate, companyId, ownerId, source }: DealUpdate): JsonObject {
+function plainSent({ name, amount, probability, closeDate, organizationId, ownerId, source }: DealUpdate): JsonObject {
   return {
     ...entry('Deal_Name', name),
     ...entry('Amount', amount === undefined ? undefined : Number(amount.amount)),
     ...entry('Probability', probability === undefined ? undefined : Number(probability)),
     ...entry('Closing_Date', closeDate),
-    ...entry('Account_Name', companyId === undefined ? undefined : { id: companyId }),
+    ...entry('Account_Name', organizationId === undefined ? undefined : { id: organizationId }),
     ...entry('Owner', ownerId === undefined ? undefined : { id: ownerId }),
     ...entry('Lead_Source', source),
   };

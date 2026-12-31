@@ -605,11 +605,11 @@
       "label": "Account Name",
       "type": "reference",
       "custom": false,
-      "unifiedField": "companyId",
+      "unifiedField": "organizationId",
       "required": false,
       "readOnly": false,
       "referenceTo": [
-        "company"
+        "organization"
       ]
     },
     {

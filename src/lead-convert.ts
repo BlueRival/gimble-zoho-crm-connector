@@ -28,7 +28,7 @@ async function dealPart(ctx: CallContext, { deal }: LeadConvert): Promise<Outcom
 }
 
 /** The id of a record to convert into, or nothing when the vendor makes a new one. */
-const existing = (target: LeadConvert['contact'] | LeadConvert['company']) =>
+const existing = (target: LeadConvert['contact'] | LeadConvert['organization']) =>
   target.mode === 'existing' ? { id: target.id } : undefined;
 
 export async function convertLead(
@@ -37,14 +37,14 @@ export async function convertLead(
   input: LeadConvert,
 ): Promise<Outcome<LeadConvertResult>> {
   if (!zohoId.test(id)) return fail('not_found', messages.missing);
-  if (input.company.mode === 'none') {
-    return fail('unsupported', 'This CRM converts a lead with a company only. Create one, or give an existing one.');
+  if (input.organization.mode === 'none') {
+    return fail('unsupported', 'This CRM converts a lead only with an organization. Create one, or give one.');
   }
   const deal = await dealPart(ctx, input);
   if (!deal.ok) return deal;
   const body = {
     ...entry('Contacts', existing(input.contact)),
-    ...entry('Accounts', existing(input.company)),
+    ...entry('Accounts', existing(input.organization)),
     ...deal.value,
     ...entry('assign_to', input.ownerId === undefined ? undefined : { id: input.ownerId }),
   };
@@ -56,7 +56,7 @@ export async function convertLead(
   };
   const got = await ctx.http.json(sent, Converted, classifyWrite);
   if (!got.ok) return got;
-  const { Contacts: contact, Accounts: company, Deals: made } = got.value.value.data[0].details;
-  const value = { contactId: contact.id, ...entry('companyId', company?.id), ...entry('dealId', made?.id) };
+  const { Contacts: contact, Accounts: organization, Deals: made } = got.value.value.data[0].details;
+  const value = { contactId: contact.id, ...entry('organizationId', organization?.id), ...entry('dealId', made?.id) };
   return { ok: true, value };
 }

@@ -1,6 +1,6 @@
 import {
-  CompanyCreate,
-  CompanyUpdate,
+  OrganizationCreate,
+  OrganizationUpdate,
   type FieldDefinition,
   type JsonObject,
   MeetingCreate,
@@ -10,8 +10,8 @@ import {
 } from '@gimble/core';
 import { type FieldCache, type Outcome, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
-import { accountUnified } from '../../src/map/company.js';
+import { organizations } from '../../src/organization.js';
+import { accountUnified } from '../../src/map/organization.js';
 import { definitionOf } from '../../src/map/fields.js';
 import { meetingUnified } from '../../src/map/meeting.js';
 import { instantOf } from '../../src/map/time.js';
@@ -45,7 +45,7 @@ const cacheOf = (own: readonly Field[]): FieldCache => ({
     value: own.map((each) =>
       objectType === 'meeting'
         ? definitionOf('meeting', each, meetingUnified)
-        : definitionOf('company', each, accountUnified),
+        : definitionOf('organization', each, accountUnified),
     ),
   }),
   settings: async () => ({ ok: true, value: TenantSettings.parse({ defaultCurrency: 'EUR' }) }),
@@ -53,11 +53,11 @@ const cacheOf = (own: readonly Field[]): FieldCache => ({
 const saved = { data: [{ details: { id } }] };
 const read = { data: [{ id, Account_Name: 'Example Co' }] };
 
-/** The body a write of a company sends, or the path of the first problem. */
+/** The body a write of an organization sends, or the path of the first problem. */
 async function sentFor(changes: object, own: readonly Field[] = account) {
   const { http, sent } = fakeHttp([saved, read]);
-  const got = await companies.update?.(callContext(http, cacheOf(own)), id, {
-    changes: CompanyUpdate.parse(changes),
+  const got = await organizations.update?.(callContext(http, cacheOf(own)), id, {
+    changes: OrganizationUpdate.parse(changes),
     options: {},
   });
   if (got?.ok === false) return got.error.issues?.[0]?.path;
@@ -115,7 +115,7 @@ describe('phones and addresses', () => {
   it('reads the lines of a street, and joins those after the second', async () => {
     const row = { id, Account_Name: 'Example Co', Billing_Street: 'A\n\nB\r\nC\nD', Billing_City: ' ' };
     const { http } = fakeHttp([{ data: [row] }]);
-    const got = await companies.get?.(callContext(http, cacheOf(account)), id, {});
+    const got = await organizations.get?.(callContext(http, cacheOf(account)), id, {});
     expect(got?.ok === true && got.value.addresses).toEqual([
       { kind: 'billing', line1: 'A', line2: 'B', line3: 'C D' },
     ]);
@@ -188,28 +188,32 @@ describe('times', () => {
   });
 });
 
-describe('a new company', () => {
+describe('a new organization', () => {
   it('keeps its domain as its website, and refuses a domain that differs from the website', async () => {
     const { http, sent } = fakeHttp([saved, read]);
     const ctx = callContext(http, cacheOf(account));
-    await companies.create?.(ctx, CompanyCreate.parse({ name: 'Example Co', domain: 'www.example.test' }));
+    await organizations.create?.(ctx, OrganizationCreate.parse({ name: 'Example Co', domain: 'www.example.test' }));
     expect(sent[0]?.body).toEqual(body({ Account_Name: 'Example Co', Website: 'example.test' }));
-    const other = CompanyCreate.parse({ name: 'Example Co', domain: 'example.test', website: 'https://other.test' });
-    expect(await companies.create?.(ctx, other)).toMatchObject({ error: { issues: [{ path: 'domain' }] } });
+    const other = OrganizationCreate.parse({
+      name: 'Example Co',
+      domain: 'example.test',
+      website: 'https://other.test',
+    });
+    expect(await organizations.create?.(ctx, other)).toMatchObject({ error: { issues: [{ path: 'domain' }] } });
     expect(sent).toHaveLength(2);
   });
 
   it('leaves out what is empty', async () => {
     const { http, sent } = fakeHttp([saved, read]);
-    const input = CompanyCreate.parse({ name: 'Example Co', addresses: [], phones: [] });
-    await companies.create?.(callContext(http, cacheOf(account)), input);
+    const input = OrganizationCreate.parse({ name: 'Example Co', addresses: [], phones: [] });
+    await organizations.create?.(callContext(http, cacheOf(account)), input);
     expect(sent[0]?.body).toEqual(body({ Account_Name: 'Example Co' }));
   });
 });
 
 describe('the definition of a field', () => {
   const of = (name: string, more: object = {}) =>
-    definitionOf('company', field(name, 'picklist', more), accountUnified);
+    definitionOf('organization', field(name, 'picklist', more), accountUnified);
   const pick_list_values = ['-None-', 'Hot'].map((value) => ({
     display_value: value,
     actual_value: value,
@@ -227,12 +231,12 @@ describe('the definition of a field', () => {
 
   it('offers no option for no choice, and no decimals for a whole number', () => {
     expect(of('Rating', { pick_list_values }).options?.map(({ key }) => key)).toEqual(['Hot']);
-    expect(definitionOf('company', field('Seats', 'integer'), accountUnified).decimals).toBe(0);
+    expect(definitionOf('organization', field('Seats', 'integer'), accountUnified).decimals).toBe(0);
   });
 
   it('marks a rich text field as HTML, and no other', () => {
     const area = (type: string) =>
-      definitionOf('company', field('Story', 'textarea', { textarea: { type } }), accountUnified);
+      definitionOf('organization', field('Story', 'textarea', { textarea: { type } }), accountUnified);
     expect(area('rich_text').html).toBe(true);
     expect(area('large')).not.toHaveProperty('html');
   });

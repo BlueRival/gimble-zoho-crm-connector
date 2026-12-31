@@ -459,7 +459,7 @@
       "label": "Company",
       "type": "text",
       "custom": false,
-      "unifiedField": "companyName",
+      "unifiedField": "organizationName",
       "required": false,
       "readOnly": false,
       "maxLength": 200

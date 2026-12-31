@@ -39,7 +39,7 @@ export const contactUnified: UnifiedFields = {
   First_Name: 'firstName',
   Last_Name: 'lastName',
   Title: 'title',
-  Account_Name: 'companyId',
+  Account_Name: 'organizationId',
   Owner: 'ownerId',
   Date_of_Birth: 'birthday',
   ...Object.fromEntries(emailFields.map((key) => [key, 'emails'])),
@@ -64,7 +64,7 @@ export function contactOf(record: Row, view: View): Contact {
     ...entry('firstName', text(record, 'First_Name')),
     ...entry('lastName', text(record, 'Last_Name')),
     ...entry('title', text(record, 'Title')),
-    ...entry('companyId', linkedId(record['Account_Name'])),
+    ...entry('organizationId', linkedId(record['Account_Name'])),
     ...entry('ownerId', linkedId(record['Owner'])),
     ...entry('birthday', LocalDate.safeParse(text(record, 'Date_of_Birth')).data),
     emails: emailsOf(record),
@@ -84,13 +84,13 @@ export function emailsSent(emails: ContactUpdate['emails'], view: View): Part {
 
 /** The contact fields to send for a create or an update of a contact. The fields to clear are emptied first. */
 export function contactSent(changes: ContactUpdate, view: View, clear: readonly string[]): Outcome<JsonObject> {
-  const { companyId, ownerId } = changes;
+  const { organizationId, ownerId } = changes;
   const plain = {
     ...entry('First_Name', changes.firstName),
     ...entry('Last_Name', changes.lastName),
     ...entry('Title', changes.title),
     ...entry('Date_of_Birth', changes.birthday),
-    ...entry('Account_Name', companyId === undefined ? undefined : { id: companyId }),
+    ...entry('Account_Name', organizationId === undefined ? undefined : { id: organizationId }),
     ...entry('Owner', ownerId === undefined ? undefined : { id: ownerId }),
   };
   return joinParts([

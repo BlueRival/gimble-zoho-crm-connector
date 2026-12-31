@@ -12,7 +12,7 @@ import { linkedId } from './values.js';
 
 /** The modules of the records an activity can belong to, by unified object. */
 export const modules = new Map<ObjectType, string>([
-  ['company', 'Accounts'],
+  ['organization', 'Accounts'],
   ['contact', 'Contacts'],
   ['deal', 'Deals'],
   ['lead', 'Leads'],
@@ -54,7 +54,7 @@ export function linksSent(links: readonly RecordRef[] | undefined): Part {
   const contacts = links.filter(({ objectType }) => objectType === 'contact');
   const others = links.filter(({ objectType }) => objectType !== 'contact');
   if (contacts.length > 1 || others.length > 1) {
-    return invalid('links', 'This links to at most one contact, and at most one company, deal or lead.');
+    return invalid('links', 'This links to at most one contact, and at most one organization, deal or lead.');
   }
   const [who] = contacts;
   return { ok: true, value: { Who_Id: who === undefined ? null : { id: who.id }, ...aboutSent(others[0]) } };

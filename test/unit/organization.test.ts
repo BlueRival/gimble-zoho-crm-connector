@@ -1,16 +1,20 @@
-import { type FieldDefinition, Instant, ListQuery, CompanyCreate, RemoteId } from '@gimble/core';
+import { type FieldDefinition, Instant, ListQuery, OrganizationCreate, RemoteId } from '@gimble/core';
 import { type FieldCache, type Outcome, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { definitionOf } from '../../src/map/fields.js';
-import { accountUnified } from '../../src/map/company.js';
+import { accountUnified } from '../../src/map/organization.js';
 import { Field } from '../../src/vendor/field.js';
 import { callContext, fakeHttp } from './http.js';
 
 const field = (api_name: string, data_type: string, more: object = {}) =>
-  definitionOf('company', Field.parse({ api_name, data_type, field_label: api_name, custom_field: false, ...more }), {
-    ...accountUnified,
-  });
+  definitionOf(
+    'organization',
+    Field.parse({ api_name, data_type, field_label: api_name, custom_field: false, ...more }),
+    {
+      ...accountUnified,
+    },
+  );
 const definitions: readonly FieldDefinition[] = [
   field('Account_Name', 'text', { system_mandatory: true }),
   field('Website', 'website'),
@@ -50,14 +54,14 @@ const queryOf = (body: object | undefined) => JSON.stringify(body ?? {});
 const codeOf = <T>(got: Outcome<T>) => (got.ok ? 'ok' : got.error.code);
 
 function all() {
-  const { list, get, create, update, search, listDeleted } = companies;
+  const { list, get, create, update, search, listDeleted } = organizations;
   if (!list || !get || !create || !update || !search || !listDeleted) throw new Error('an operation is missing');
   return { list, get, create, update, search, listDeleted };
 }
 const handlers = all();
 
-describe('companies', () => {
-  it('reads an account as a company', async () => {
+describe('organizations', () => {
+  it('reads an account as an organization', async () => {
     const { http, sent } = fakeHttp([read]);
     const got = await handlers.get(callContext(http, cache), RemoteId.parse('x'), {});
     expect(codeOf(got)).toBe('not_found');
@@ -70,7 +74,7 @@ describe('companies', () => {
         name: 'Example Co',
         domain: 'example.test',
         annualRevenue: { amount: '1200.5', currency: 'EUR' },
-        parentCompanyId: '3652397000000649001',
+        parentOrganizationId: '3652397000000649001',
         ownerId: '3652397000000186017',
         phones: [{ number: '555-0100', kind: 'work', primary: true }],
         addresses: [{ kind: 'billing', city: 'Berlin' }],
@@ -112,9 +116,9 @@ describe('companies', () => {
 
   it('creates an account and reads it back', async () => {
     const { http, sent } = fakeHttp([saved, read]);
-    const changes = CompanyCreate.parse({
+    const changes = OrganizationCreate.parse({
       name: 'Example Co',
-      parentCompanyId: '3652397000000649001',
+      parentOrganizationId: '3652397000000649001',
       annualRevenue: { amount: '10.50' },
       customFields: { Tier: { type: 'enum', value: 'g' } },
     });

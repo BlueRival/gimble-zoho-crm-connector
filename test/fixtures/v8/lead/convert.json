@@ -7,7 +7,7 @@
       "contact": {
         "mode": "create"
       },
-      "company": {
+      "organization": {
         "mode": "existing",
         "id": "3652397000000649001"
       },

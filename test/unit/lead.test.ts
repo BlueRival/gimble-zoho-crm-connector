@@ -49,7 +49,7 @@ describe('leads', () => {
       ok: true,
       value: {
         name: 'Ada Example',
-        companyName: 'Example Co',
+        organizationName: 'Example Co',
         leadStatus: 'Contacted',
         addresses: [{ kind: 'other', postalCode: '10115' }],
         converted: true,
@@ -57,7 +57,7 @@ describe('leads', () => {
         convertedContactId: '3652397000000649020',
       },
     });
-    expect(got.ok && got.value.convertedCompanyId).toBeUndefined();
+    expect(got.ok && got.value.convertedOrganizationId).toBeUndefined();
   });
 
   it('asks a list for the conversion fields, which not every account lists as fields', async () => {
@@ -88,13 +88,13 @@ describe('leads', () => {
     expect(sent[0]?.body).toEqual({ kind: 'json', value: { data: [{ Lead_Status: 'Contacted' }] } });
   });
 
-  it('converts a lead into an existing contact, a new company and a deal, in one call', async () => {
+  it('converts a lead into an existing contact, a new organization and a deal, in one call', async () => {
     const layouts = { layouts: [{ id: '11', name: 'Standard', status: 'active', generated_type: 'system' }] };
     const pipeline = [{ actual_value: 'Standard', display_value: 'Standard', default: true, maps: [] }];
     const { http, sent } = fakeHttp([layouts, { pipeline }, done]);
     const input = LeadConvert.parse({
       contact: { mode: 'existing', id: '3652397000000649020' },
-      company: { mode: 'create' },
+      organization: { mode: 'create' },
       deal: { name: 'First order', closeDate: '2026-03-01', pipelineId: 'Standard', stageId: 'Qualification' },
       ownerId: '3652397000000186017',
     });
@@ -126,18 +126,18 @@ describe('leads', () => {
       ok: true,
       value: {
         contactId: '3652397000000649020',
-        companyId: '3652397000000649021',
+        organizationId: '3652397000000649021',
         dealId: '3652397000000649022',
       },
     });
   });
 
   it.each([
-    ['a conversion without a company', { company: { mode: 'none' } }, 'unsupported'],
+    ['a conversion without an organization', { organization: { mode: 'none' } }, 'unsupported'],
     ['a deal without a close date', { deal: { name: 'x', stageId: 'Qualification' } }, 'validation_failed'],
   ])('refuses %s before any request', async (_, more, expected) => {
     const { http, sent } = fakeHttp([]);
-    const input = LeadConvert.parse({ contact: { mode: 'create' }, company: { mode: 'create' }, ...more });
+    const input = LeadConvert.parse({ contact: { mode: 'create' }, organization: { mode: 'create' }, ...more });
     expect(codeOf(await handlers.convert(callContext(http, cache), id, input))).toBe(expected);
     expect(sent).toEqual([]);
   });

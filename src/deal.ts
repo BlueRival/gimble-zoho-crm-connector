@@ -100,7 +100,7 @@ export const dealFeatures: FeatureOf<'deal'> = {
     probability: readWrite,
     closeDate: readWrite,
     lostReason: readWrite,
-    companyId: readWrite,
+    organizationId: readWrite,
     ownerId: kept,
     source: readWrite,
     pipelineId: kept,

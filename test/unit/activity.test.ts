@@ -39,7 +39,7 @@ const cache: FieldCache = {
 };
 const id = RemoteId.parse('3652397000000649013');
 const contact = { objectType: 'contact', id: '3652397000000649020' };
-const company = { objectType: 'company', id: '3652397000000649001' };
+const organization = { objectType: 'organization', id: '3652397000000649001' };
 const deal = { objectType: 'deal', id: '3652397000000649030' };
 const lead = { objectType: 'lead', id: '3652397000000649040' };
 const saved = { data: [{ details: { id } }] };
@@ -136,7 +136,7 @@ describe('tasks', () => {
 
   it.each([
     ['a status that disagrees with done', { done: false, taskStatus: 'Completed', links: [contact] }],
-    ['a company and a deal together', { done: false, links: [company, deal] }],
+    ['an organization and a deal together', { done: false, links: [organization, deal] }],
     [
       'a moment as the due date',
       { done: false, links: [contact], due: { kind: 'instant', at: '2026-03-02T10:00:00Z' } },
@@ -340,7 +340,7 @@ describe('meetings', () => {
       startAt: '2026-03-02T00:00:00Z',
       endAt: '2026-03-04T00:00:00Z',
       allDay: true,
-      links: [company],
+      links: [organization],
       attendees: [{ ref: contact }, { email: 'bo@example.test' }],
     });
     await meetings.create(callContext(http, cache), input);

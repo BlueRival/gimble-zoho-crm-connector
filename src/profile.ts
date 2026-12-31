@@ -13,8 +13,8 @@ export const limits: readonly LimitRule[] = [
     kind: 'concurrency',
     scope: 'tenant',
     operations: [
-      ...['company', 'contact', 'lead', 'deal', 'task', 'call', 'meeting'].map((object) => `${object}.list`),
-      ...['company', 'contact', 'lead', 'deal'].map((object) => `${object}.search`),
+      ...['organization', 'contact', 'lead', 'deal', 'task', 'call', 'meeting'].map((object) => `${object}.list`),
+      ...['organization', 'contact', 'lead', 'deal'].map((object) => `${object}.search`),
       'lead.convert',
     ],
     limit: 10,

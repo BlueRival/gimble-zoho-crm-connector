@@ -1,7 +1,7 @@
-// How Zoho CRM accounts become unified companies and back, written from:
+// How Zoho CRM accounts become unified organizations and back, written from:
 // https://github.com/zoho/zohocrm-typescript-sdk-8.0, core/com/zoho/crm/api/record/field.ts (the fields of Accounts)
 // https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html (lookups are objects with an id)
-import { Company, type CompanyUpdate, Decimal, type JsonObject } from '@gimble/core';
+import { Organization, type OrganizationUpdate, Decimal, type JsonObject } from '@gimble/core';
 import { domainToWebsite, normalizeDomain, type Outcome } from '@gimble/core/connector';
 import type { Row } from '../vendor/record.js';
 import type { UnifiedFields } from './fields.js';
@@ -23,7 +23,7 @@ import { instantOf } from './time.js';
 import { linkedId } from './values.js';
 
 const points: Points = {
-  noun: 'a company',
+  noun: 'an organization',
   phones: { work: 'Phone', fax: 'Fax' },
   addresses: { billing: partsOf('Billing', 'Code'), shipping: partsOf('Shipping', 'Code') },
 };
@@ -38,7 +38,7 @@ export const accountUnified: UnifiedFields = {
   Description: 'description',
   Employees: 'employeeCount',
   Annual_Revenue: 'annualRevenue',
-  Parent_Account: 'parentCompanyId',
+  Parent_Account: 'parentOrganizationId',
   Owner: 'ownerId',
   ...pointsUnified(points),
 };
@@ -53,10 +53,11 @@ function figuresOf(record: Row, view: View) {
   return { ...entry('employeeCount', whole ? employees : undefined), ...entry('annualRevenue', amount) };
 }
 
-/** The unified company of an account. Accounts have no status, so every one is active. */
-export function companyOf(record: Row, view: View): Company {
+/** The unified organization of an account. Accounts have no status, so every one is active. */
+export function organizationOf(record: Row, view: View): Organization {
   const website = text(record, 'Website');
-  return Company.parse({
+  return Organization.parse({
+    type: 'company',
     id: record.id,
     ...entry('createdAt', instantOf(text(record, 'Created_Time'))),
     ...entry('updatedAt', instantOf(text(record, 'Modified_Time'))),
@@ -67,7 +68,7 @@ export function companyOf(record: Row, view: View): Company {
     ...entry('industry', choice(record, 'Industry', view)),
     ...entry('description', text(record, 'Description')),
     ...figuresOf(record, view),
-    ...entry('parentCompanyId', linkedId(record['Parent_Account'])),
+    ...entry('parentOrganizationId', linkedId(record['Parent_Account'])),
     ...entry('ownerId', linkedId(record['Owner'])),
     emails: [],
     phones: phonesOf(record, points.phones),
@@ -76,12 +77,12 @@ export function companyOf(record: Row, view: View): Company {
   });
 }
 
-/** The account fields to send for a create or an update of a company. The fields to clear are emptied first. */
-export function accountSent(given: CompanyUpdate, view: View, emptied: readonly string[]): Outcome<JsonObject> {
+/** The account fields to send for a create or an update of an organization. The fields to clear are emptied first. */
+export function accountSent(given: OrganizationUpdate, view: View, emptied: readonly string[]): Outcome<JsonObject> {
   const written = domainToWebsite({ changes: given, clear: emptied });
   if (!written.ok) return written;
   const { changes, clear } = written.value;
-  const { annualRevenue, parentCompanyId, ownerId } = changes;
+  const { annualRevenue, parentOrganizationId, ownerId } = changes;
   const plain = {
     ...entry('Account_Name', changes.name),
     ...entry('Website', changes.website),
@@ -89,7 +90,7 @@ export function accountSent(given: CompanyUpdate, view: View, emptied: readonly 
     ...entry('Description', changes.description),
     ...entry('Employees', changes.employeeCount),
     ...entry('Annual_Revenue', annualRevenue === undefined ? undefined : Number(annualRevenue.amount)),
-    ...entry('Parent_Account', parentCompanyId === undefined ? undefined : { id: parentCompanyId }),
+    ...entry('Parent_Account', parentOrganizationId === undefined ? undefined : { id: parentOrganizationId }),
     ...entry('Owner', ownerId === undefined ? undefined : { id: ownerId }),
   };
   return joinParts([

@@ -34,7 +34,7 @@ const wholeTypes: ReadonlySet<string> = new Set(['integer', 'bigint']);
 const decimalTypes: ReadonlySet<FieldType> = new Set(['number', 'percent', 'money']);
 /** The modules that are unified objects. */
 const targets = new Map<string, ObjectType>([
-  ['Accounts', 'company'],
+  ['Accounts', 'organization'],
   ['Contacts', 'contact'],
   ['Leads', 'lead'],
   ['Deals', 'deal'],
