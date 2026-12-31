@@ -5,11 +5,10 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 
 - Notes: `vendors/zoho-crm.md`.
 - API: REST API version 8, pinned in one constant. `apiBase` is `<api_domain>/crm/v8`.
-- Sign-in: `oauth` only. Zoho sends `state` back to the return address: its pages do not say so, and each of the
-  sign-ins made in an account in December 2026 had it. A refusal comes back with `error=access_denied`; whether `state`
-  comes with it is not known. The app is made as a server-based client, with `access_type=offline` so a refresh token comes
-  back. Zoho has no static API key; a self-client refresh token made by the host for its own account is stored as an
-  ordinary OAuth grant. Data centers: the redirect carries `accounts-server`, and `exchange` sends the code to that
+- Sign-in: `oauth` and `clientCredentials`. For `oauth`, Zoho sends `state` back to the return
+  address: its pages do not say so, and each of the sign-ins made in an account in December 2026 had it. A refusal comes
+  back with `error=access_denied`; whether `state` comes with it is not known. The app is made as a server-based client, with `access_type=offline` so a refresh token comes
+  back. Data centers: the redirect carries `accounts-server`, and `exchange` sends the code to that
   accounts server (any other host fails with `invalid_client`). The token response's `api_domain` is kept in
   `credentials.attributes.apiDomain` and the accounts server in `credentials.attributes.accountsServer`, which
   `refresh` and `revoke` use. The client secret can differ per data center, so the option `clientSecret` is one secret, or
@@ -17,6 +16,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   20 and the 21st invalidates the oldest (a README note says so). The vendor allows 10 refreshes per 10 minutes per
   refresh token, which core's refresh coordination keeps far below. `pkce: false` (not documented).
   Whether a refresh ever gives a new refresh token is not known. Revoke endpoint exists.
+- `clientCredentials` uses a self client that the customer makes at api-console.zoho.com, so it needs no options. It takes
+  the id and secret and the organization id, and asks for each access token again, since the answer has no refresh token.
+  The answers stay in `credentials.attributes`, which core stores encrypted. A person names the data center, because no
+  redirect does. The page shows the parameters in the address. They go in the body: calls on 2026-12-31 showed that the
+  accounts server reads `grant_type`, `client_id` and `client_secret` there. Not seen in an account yet: a token.
 - One organization per sign-in: tokens belong to one organization in one environment (production, sandbox, developer;
   the consent screen asks which organization). `tenant.tenantId` is the organization id from the organization
   endpoint (unsettled). `TenantSettings` from the same endpoint.

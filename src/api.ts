@@ -42,6 +42,12 @@ export const scopes = [
   'ZohoSearch.securesearch.READ',
 ].join(',');
 
+/**
+ * How a request for a token names an organization:
+ * https://www.zoho.com/crm/developer/docs/api/v8/client-credentials.html
+ */
+export const serviceOrganization = (id: string) => `ZohoCRM.${id}`;
+
 /** The value of the authorization header that carries an access token. */
 export const authorization = (accessToken: string) => `Zoho-oauthtoken ${accessToken}`;
 

@@ -16,7 +16,11 @@
 
 ## Setup
 
-You need a Zoho account to register your client with.
+Customers can link an account in two ways, and you can offer both:
+
+- **With your client**, in the browser. The customer signs in to Zoho and approves. This takes steps 2 and 5.
+- **With a self client of their own**, without a browser. The customer enters its id and secret. This works with
+  `new ZohoCrm({})`, without step 2.
 
 ### 1. Install
 
@@ -25,6 +29,8 @@ npm install @gimble/core @gimble/zoho-crm @gimble/express @gimble/storage-postgr
 ```
 
 ### 2. Register a client
+
+You need a Zoho account to register your client with.
 
 From Zoho: [Register your Application](https://www.zoho.com/crm/developer/docs/api/v8/register-client.html) and
 [Multi DC Support](https://www.zoho.com/crm/developer/docs/api/v8/multi-dc.html).
@@ -45,14 +51,14 @@ There are no scopes to set at Zoho. The connector asks for them at sign-in: `Zoh
 
 `new ZohoCrm(options)` takes these.
 
-| Option           | Required | What it is                                                                                    |
-| ---------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `clientId`       | yes      | The client id. It is the same in every data center.                                           |
-| `clientSecret`   | yes      | The client secret, or an object with one for each data center: `{ us: '...', eu: '...' }`.    |
-| `dataCenter`     | no       | Where sign-in starts: `us` (the default), `eu`, `in`, `au`, `jp`, `cn`, `sa` or `ca`.         |
-| `defaultVersion` | no       | The version of Zoho CRM's API for new connections. There is one so far, which is the default. |
-| `limits`         | no       | The request limits, in place of the ones under [Request limits](#request-limits).             |
-| `timeoutMs`      | no       | How long one try of a request may take, in milliseconds. The default is 30,000.               |
+| Option           | Required      | What it is                                                                                                   |
+| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `clientId`       | with a client | The client id. It is the same in every data center. With the secret, people can sign in through the browser. |
+| `clientSecret`   | with a client | The client secret, or an object with one for each data center: `{ us: '...', eu: '...' }`.                   |
+| `dataCenter`     | no            | Where sign-in starts: `us` (the default), `eu`, `in`, `au`, `jp`, `cn`, `sa` or `ca`.                        |
+| `defaultVersion` | no            | The version of Zoho CRM's API for new connections. There is one so far, which is the default.                |
+| `limits`         | no            | The request limits, in place of the ones under [Request limits](#request-limits).                            |
+| `timeoutMs`      | no            | How long one try of a request may take, in milliseconds. The default is 30,000.                              |
 
 Zoho sends a user on to their own data center. Users in China need `dataCenter: 'cn'`.
 
@@ -80,7 +86,7 @@ const zoho = core.connector('zoho-crm');
 
 ### 5. Link an account
 
-Send the person to `url`, and keep `id` with your customer:
+With your client, in the browser. Send the person to `url`, and keep `id` with your customer:
 
 ```js
 const { id, url } = await zoho.auth.oauth.create({
@@ -88,6 +94,18 @@ const { id, url } = await zoho.auth.oauth.create({
   successUrl: 'https://app.example.com/crm/linked',
   failureUrl: 'https://app.example.com/crm/not-linked',
 });
+```
+
+With a self client of the customer:
+
+```js
+const made = await zoho.auth.clientCredentials.create({
+  dataCenter: 'us',
+  clientId: '...',
+  clientSecret: '...',
+  organizationId: '...',
+});
+// { ok: true, id: '...' }
 ```
 
 Then read and write:
@@ -101,8 +119,17 @@ What each of these does is in the [README of `@gimble/core`](https://github.com/
 
 ### 6. What your customer does
 
-They sign in to Zoho, pick the organization, and approve the scopes. Each sign-in links one organization. Revoking a link
-revokes its refresh token.
+With your client, they sign in to Zoho, pick the organization, and approve the scopes. Each sign-in links one
+organization. Revoking a link revokes its refresh token.
+
+With a self client, from Zoho: [Self client](https://www.zoho.com/crm/developer/docs/api/v8/auth-request.html).
+
+1. Open the [API console](https://api-console.zoho.com), choose **Self Client** and click **CREATE NOW**.
+2. Copy the client id and the client secret from the **Client Secret** tab.
+3. Copy the organization id: in Zoho CRM, click your picture, then the name of the organization.
+
+A link made this way has no refresh token to revoke. After you remove it, its last access token ends within an hour. Zoho
+recommends this way for work that is done once, such as a migration, and the first way for an integration.
 
 ## Request limits
 
@@ -169,6 +196,7 @@ new ZohoCrm({
 
 These are taken from the documentation, or are not stated in it, and no call to the CRM has confirmed them:
 
+- A sign-in with a self client: the token for client credentials.
 - The answers a participant can give to a meeting.
 - Whether a refresh ever gives a new refresh token.
 - How the answer to a used-up daily limit differs from the one to too many requests at a time.
