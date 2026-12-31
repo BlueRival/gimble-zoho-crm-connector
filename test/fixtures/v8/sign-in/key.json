@@ -1,1 +1,46 @@
-{"source": "https://www.zoho.com/accounts/protocol/oauth/self-client/authorization-code-flow.html", "values": {"dataCenter": "eu", "clientId": "client-2", "clientSecret": "secret-2", "code": "code-2"}, "responses": [{"status": 200, "body": {"access_token": "access-1", "refresh_token": "refresh-1", "api_domain": "https://www.zohoapis.eu", "token_type": "Bearer", "expires_in": 3600}}, {"status": 200, "body": {"org": [{"id": "3652397000000020005", "company_name": "Example Co", "type": "production", "iso_code": "EUR", "currency": "Euro - EUR", "mc_status": false, "time_zone": "Europe/Berlin"}]}}, {"status": 200, "body": {"access_token": "access-2", "api_domain": "https://www.zohoapis.eu", "token_type": "Bearer", "expires_in": 3600}}]}
+{
+  "source": "https://www.zoho.com/accounts/protocol/oauth/self-client/authorization-code-flow.html",
+  "values": {
+    "dataCenter": "eu",
+    "clientId": "client-2",
+    "clientSecret": "secret-2",
+    "code": "code-2"
+  },
+  "responses": [
+    {
+      "status": 200,
+      "body": {
+        "access_token": "access-1",
+        "refresh_token": "refresh-1",
+        "api_domain": "https://www.zohoapis.eu",
+        "token_type": "Bearer",
+        "expires_in": 3600
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "org": [
+          {
+            "id": "3652397000000020005",
+            "company_name": "Example Co",
+            "type": "production",
+            "iso_code": "EUR",
+            "currency": "Euro - EUR",
+            "mc_status": false,
+            "time_zone": "Europe/Berlin"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "access_token": "access-2",
+        "api_domain": "https://www.zohoapis.eu",
+        "token_type": "Bearer",
+        "expires_in": 3600
+      }
+    }
+  ]
+}
