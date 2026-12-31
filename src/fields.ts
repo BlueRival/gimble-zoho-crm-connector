@@ -5,7 +5,7 @@ import type { FieldDefinition, ObjectType, Page } from '@gimble/core';
 import { type FieldsContext, fail, type FieldsHandler, type Outcome, TenantSettings } from '@gimble/core/connector';
 import { classify } from './classify.js';
 import { callUnified } from './map/call.js';
-import { accountUnified } from './map/company.js';
+import { accountUnified } from './map/organization.js';
 import { contactUnified } from './map/contact.js';
 import { dealUnified } from './map/deal.js';
 import { definitionOf } from './map/fields.js';
@@ -18,7 +18,7 @@ import { Fields } from './vendor/field.js';
 
 /** The module behind each object, and which of its fields back unified fields. */
 const sources = {
-  company: { module: 'Accounts', unified: accountUnified },
+  organization: { module: 'Accounts', unified: accountUnified },
   contact: { module: 'Contacts', unified: contactUnified },
   lead: { module: 'Leads', unified: leadUnified },
   deal: { module: 'Deals', unified: dealUnified },

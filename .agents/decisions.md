@@ -27,15 +27,15 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `response_invalid`. The API domains of the data centers the docs do not show are unsettled.
 - Objects:
   - user: `users`, read only; every user, the inactive ones included, with the type `AllUsers`.
-  - `status` of a company, contact, lead and deal is always `active`: nothing deactivates one. The field
+  - `status` of an organization, contact, lead and deal is always `active`: nothing deactivates one. The field
     `Record_Status__s` has the values `Trash`, `Available` and `Draft`, seen in an account's field list, and none of
     them means deactivated.
-  - company: `Accounts`; `domain` is read from `Website` and written to it by core's `domainToWebsite`. contact: `Contacts`; `companyId` from the `Account_Name` lookup.
+  - organization: `type` is always `company`, the one kind this connector gives. `Accounts`; `domain` is read from `Website` and written to it by core's `domainToWebsite`. contact: `Contacts`; `organizationId` from the `Account_Name` lookup.
   - lead: `Leads`. `converted` from `Converted__s`; ids of the converted records from the convert fields. A get and a search
     ask with `converted=both`, and every query has `Converted__s is not null` in its criteria: without them the vendor
     leaves converted leads out.
-  - lead convert: declared, one call. `existing` contact and company map to the vendor's `Contacts` and `Accounts`
-    ids; `create` lets the vendor create them. `company: none` is `unsupported` (unsettled whether the vendor allows
+  - lead convert: declared, one call. `existing` contact and organization map to the vendor's `Contacts` and `Accounts`
+    ids; `create` lets the vendor create them. `organization: none` is `unsupported` (unsettled whether the vendor allows
     it). The vendor needs a close date on the deal, so a `deal` without `closeDate` is `validation_failed`.
   - deal: `Deals`. `outcome` from the stage's forecast type (`Open`, `Closed Won`, `Closed Lost`).
   - `contactIds` of a deal is `[Contact_Name]`. The other contacts are contact roles, which gimble does not give: a
@@ -65,7 +65,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   reach 100,000 rows, so the cursor keeps the last timestamp and id and starts a new query from there
   (`modifiedSince: reliable`). `get` uses the record endpoint.
 - Deletes: the deleted-records endpoint with `If-Modified-Since`; entries stay 60 days (recycle bin) or 120 days
-  (permanent). A company merged into another is in the list at once, as `permanent`, with no name and without the id
+  (permanent). An organization merged into another is in the list at once, as `permanent`, with no name and without the id
   of the one that is left, so `mergedInto` is never given (seen on 2026-12-27).
 - Search: names, `Email` and `Website` with COQL, which sees a record as soon as it is written. The name of a contact and
   a lead is `Full_Name`: the docs show it only in the select list, and in an account on 2026-12-28 `=` and `like` on it
@@ -110,8 +110,8 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 
 - Seen in an account on 2026-12-27:
   - An all-day event sent from 00:00:00 to 23:59:59 is kept so. A query gives the stored name of a stage.
-  - Converting a lead with neither record named makes a contact, and an account when the lead has a company name. With no
-    company name there is no account. A converted lead cannot be changed (`INVALID_DATA`) and can be deleted.
+  - Converting a lead with neither record named makes a contact, and an account when the lead has an organization name. With no
+    organization name there is no account. A converted lead cannot be changed (`INVALID_DATA`) and can be deleted.
   - A query refuses every field with `virtual_field: true` or `visible: false`, and `CTI_Entry` and `Participants`. It
     answers `Record_Status__s` with a code and `Reminder` with a time, though both are picklists. All of these are
     `unsupported`, so no query names them.
@@ -129,14 +129,14 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   comes back in the body. A channel lasts a week at most, and one hour when more is asked, so it is opened for a week less
   five minutes, and `endsAt` is the earliest expiry in the answer. Notes and pipelines have no notifications. A
   notification names no account, and gives the time it was sent and not the time of the change, so there is no `at`.
-- What notifications send, seen in an account on 2026-12-27 with companies, a contact, a deal, leads, a task and a
+- What notifications send, seen in an account on 2026-12-27 with organizations, a contact, a deal, leads, a task and a
   meeting:
   - The address keeps its query, which holds the id of the watch, and the body repeats it in `query_params`.
   - The operations are `insert`, `update` and `delete`, one record per notification, within about 2 seconds.
   - A record restored from the recycle bin sends an `update` of `Record_Status__s`, and so do the task and the meeting
-    that were deleted and restored with their company. So a restore is `updated`.
-  - A merge of two companies sends nothing within a minute, neither for the one that is gone nor for the one that is left.
-  - A converted lead sends an `update`, and the company and the contact it became an `insert` each.
+    that were deleted and restored with their organization. So a restore is `updated`.
+  - A merge of two organizations sends nothing within a minute, neither for the one that is gone nor for the one that is left.
+  - A converted lead sends an `update`, and the organization and the contact it became an `insert` each.
   - Closing a channel that is closed answers 400 `NOT_SUBSCRIBED`, which is `not_found`.
 - The sign-in asked for `ZohoCRM.notifications.CREATE` and `ZohoCRM.notifications.DELETE` then, and no longer does.
 - Unsettled for webhooks: a channel with `users.all` is opened, but whether a change of a user is reported has not been

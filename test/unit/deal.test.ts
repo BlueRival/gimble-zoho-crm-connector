@@ -150,7 +150,7 @@ describe('deals', () => {
         pipelineId: 'Standard (Standard)',
         outcome: 'open',
         closeDate: '2026-03-01',
-        companyId: '3652397000000649001',
+        organizationId: '3652397000000649001',
         contactIds: ['3652397000000649020'],
       },
     });
@@ -252,7 +252,7 @@ describe('a pipeline of a second layout', () => {
       amount: { amount: '1200.5', currency: 'EUR' },
       pipelineId: 'Renewals',
       stageId: 'Closed Won',
-      companyId: '3652397000000649001',
+      organizationId: '3652397000000649001',
       contactIds: ['3652397000000649020'],
       probability: '10',
       closeDate: '2026-06-30',
@@ -311,7 +311,7 @@ describe('a pipeline of a second layout', () => {
     const { http, sent } = fakeHttp([both, { pipeline: [renewals] }, null, { data: [{ details }] }]);
     const input = LeadConvert.parse({
       contact: { mode: 'create' },
-      company: { mode: 'create' },
+      organization: { mode: 'create' },
       deal: { name: 'Second', closeDate: '2026-03-01', pipelineId: 'Renewals', stageId: 'Closed Won' },
     });
     expect((await handlers.convert(callContext(http, cache), id, input)).ok).toBe(true);
@@ -327,7 +327,7 @@ describe('the deal of a converted lead', () => {
     const { http, sent } = fakeHttp([...everyPipeline, { data: [{ details }] }]);
     const input = LeadConvert.parse({
       contact: { mode: 'create' },
-      company: { mode: 'create' },
+      organization: { mode: 'create' },
       deal: { name: 'First order', closeDate: '2026-03-01' },
     });
     const got = await handlers.convert(callContext(http, cache), id, input);

@@ -57,7 +57,7 @@ describe('fields', () => {
   it('reads the fields of the module behind an object', async () => {
     const website = { api_name: 'Website', field_label: 'Website', data_type: 'website', custom_field: false };
     const { http, sent } = fakeHttp([{ fields: [website] }]);
-    const got = await fields.list(callContext(http), 'company', undefined);
+    const got = await fields.list(callContext(http), 'organization', undefined);
     expect(sent[0]).toMatchObject({
       url: 'https://www.zohoapis.eu/crm/v8/settings/fields',
       query: { module: 'Accounts' },

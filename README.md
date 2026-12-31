@@ -121,12 +121,13 @@ new ZohoCrm({
 
 - Users: list, get and search by exact email address (active users only), read only. A user who is not active is an archived user, and is listed only when
   `includeArchived` is set.
-- Companies (accounts): list, get, create, update, delete, list deleted, and search by exact name or by domain.
+- The `type` of every organization is `company`. Vendors are not read.
+- Organizations (accounts): list, get, create, update, delete, list deleted, and search by exact name or by domain.
   The domain is that of the website, and a domain that is written becomes the website: Zoho has one field for both.
 - Contacts: the same operations, with search by exact email, phone or full name. A last name is required. A contact holds two email
   addresses and one phone number of each kind.
 - Leads: the same as contacts, and convert. Converted leads are read, listed and found too, with what they became; Zoho
-  refuses to change one. A conversion always has a company, new or existing, so one without a company
+  refuses to change one. A conversion always has an organization, new or existing, so one without an organization
   gets `unsupported`. A deal made by a conversion needs a close date; without a stage it starts in the first open stage.
 - Deals: list, get, create, update, delete, list deleted, and search by exact name. A deal links to one contact. Its outcome follows
   from its stage.
@@ -134,7 +135,7 @@ new ZohoCrm({
   A pipeline of a layout that is not in use is archived. A deal can go to a pipeline of any layout. Zoho then asks for the
   fields that layout requires, and refuses to convert a lead into a layout that is not mapped to the layout of the lead.
 - Tasks, calls and meetings (Zoho's events): list, get, create, update, delete and list deleted. Each links to at most one
-  contact, and to at most one company, deal or lead; a meeting does not link to a lead. A task that is done has the
+  contact, and to at most one organization, deal or lead; a meeting does not link to a lead. A task that is done has the
   status Completed. A task's due date has no time. Without a priority, a task gets the normal one. Adding attendees
   to a meeting sends no invitations.
 - The direction and links of a call cannot change. A call that has taken place needs a length of less than 24 hours, and

@@ -650,7 +650,7 @@
   ],
   "definitions": [
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Account_Name",
       "label": "Account Name",
       "type": "text",
@@ -661,7 +661,7 @@
       "maxLength": 200
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Phone",
       "label": "Phone",
       "type": "phone",
@@ -672,7 +672,7 @@
       "maxLength": 30
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Fax",
       "label": "Fax",
       "type": "text",
@@ -683,7 +683,7 @@
       "maxLength": 30
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Website",
       "label": "Website",
       "type": "url",
@@ -694,7 +694,7 @@
       "maxLength": 450
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Industry",
       "label": "Industry",
       "type": "enum",
@@ -718,7 +718,7 @@
       ]
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Employees",
       "label": "Employees",
       "type": "number",
@@ -729,7 +729,7 @@
       "decimals": 0
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Annual_Revenue",
       "label": "Annual Revenue",
       "type": "money",
@@ -740,20 +740,20 @@
       "decimals": 2
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Parent_Account",
       "label": "Parent Account",
       "type": "reference",
       "custom": false,
-      "unifiedField": "parentCompanyId",
+      "unifiedField": "parentOrganizationId",
       "required": false,
       "readOnly": false,
       "referenceTo": [
-        "company"
+        "organization"
       ]
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Description",
       "label": "Description",
       "type": "textarea",
@@ -764,7 +764,7 @@
       "maxLength": 32000
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_Street",
       "label": "Billing Street",
       "type": "text",
@@ -775,7 +775,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_City",
       "label": "Billing City",
       "type": "text",
@@ -786,7 +786,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_State",
       "label": "Billing State",
       "type": "text",
@@ -797,7 +797,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_Code",
       "label": "Billing Code",
       "type": "text",
@@ -808,7 +808,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_Country",
       "label": "Billing Country",
       "type": "text",
@@ -819,7 +819,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Shipping_Street",
       "label": "Shipping Street",
       "type": "text",
@@ -830,7 +830,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Shipping_City",
       "label": "Shipping City",
       "type": "text",
@@ -841,7 +841,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Shipping_State",
       "label": "Shipping State",
       "type": "text",
@@ -852,7 +852,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Shipping_Code",
       "label": "Shipping Code",
       "type": "text",
@@ -863,7 +863,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Shipping_Country",
       "label": "Shipping Country",
       "type": "text",
@@ -874,7 +874,7 @@
       "maxLength": 250
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Owner",
       "label": "Owner",
       "type": "user",
@@ -884,7 +884,7 @@
       "readOnly": false
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Created_Time",
       "label": "Created Time",
       "type": "datetime",
@@ -894,7 +894,7 @@
       "readOnly": true
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Modified_Time",
       "label": "Modified Time",
       "type": "datetime",
@@ -904,7 +904,7 @@
       "readOnly": true
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Code",
       "label": "Code",
       "type": "text",
@@ -914,7 +914,7 @@
       "maxLength": 50
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Memo",
       "label": "Memo",
       "type": "textarea",
@@ -924,7 +924,7 @@
       "maxLength": 2000
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Seats",
       "label": "Seats",
       "type": "number",
@@ -934,7 +934,7 @@
       "decimals": 0
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Share",
       "label": "Share",
       "type": "percent",
@@ -944,7 +944,7 @@
       "decimals": 2
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Budget",
       "label": "Budget",
       "type": "money",
@@ -954,7 +954,7 @@
       "decimals": 2
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Active",
       "label": "Active",
       "type": "boolean",
@@ -963,7 +963,7 @@
       "readOnly": false
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Renewal",
       "label": "Renewal",
       "type": "date",
@@ -972,7 +972,7 @@
       "readOnly": false
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Checked",
       "label": "Checked",
       "type": "datetime",
@@ -981,7 +981,7 @@
       "readOnly": false
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Billing_Email",
       "label": "Billing Email",
       "type": "email",
@@ -991,7 +991,7 @@
       "maxLength": 100
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Desk",
       "label": "Desk",
       "type": "phone",
@@ -1001,7 +1001,7 @@
       "maxLength": 30
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Portal",
       "label": "Portal",
       "type": "url",
@@ -1011,7 +1011,7 @@
       "maxLength": 450
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Region",
       "label": "Region",
       "type": "enum",
@@ -1034,7 +1034,7 @@
       ]
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Tags",
       "label": "Tags",
       "type": "multi_enum",
@@ -1057,7 +1057,7 @@
       ]
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Partner",
       "label": "Partner",
       "type": "reference",
@@ -1065,11 +1065,11 @@
       "required": false,
       "readOnly": false,
       "referenceTo": [
-        "company"
+        "organization"
       ]
     },
     {
-      "objectType": "company",
+      "objectType": "organization",
       "key": "Manager",
       "label": "Manager",
       "type": "user",

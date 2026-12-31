@@ -1,7 +1,7 @@
 import { DealCreate, type JsonObject, MeetingUpdate, NoteCreate, RemoteId, TaskUpdate } from '@gimble/core';
 import { type CallContext, fail, type Outcome } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { deals } from '../../src/deal.js';
 import { meetings } from '../../src/meeting.js';
 import { notes } from '../../src/note.js';
@@ -10,7 +10,7 @@ import { tasks } from '../../src/task.js';
 import { callContext, fakeHttp } from './http.js';
 
 const id = RemoteId.parse('3652397000000649013');
-const parent = [{ objectType: 'company', id: '3652397000000649014' }];
+const parent = [{ objectType: 'organization', id: '3652397000000649014' }];
 const row = { id, Event_Title: 'Demo', Start_DateTime: '2026-03-05T09:00:00Z', End_DateTime: '2026-03-05T10:00:00Z' };
 const stages = { fields: [{ api_name: 'Stage', pick_list_values: [] }] };
 interface Ended {
@@ -43,7 +43,7 @@ describe('an answer that cannot be read', () => {
   it('is told apart from a delete that is refused', async () => {
     const ctx = callContext({ ...fakeHttp([]).http, text: async () => fail('permission_denied', 'No.') });
     const got = [
-      await companies.delete?.(ctx, id, {}),
+      await organizations.delete?.(ctx, id, {}),
       await notes.delete(ctx, id, {}),
       await tasks.delete(ctx, id, {}),
     ];

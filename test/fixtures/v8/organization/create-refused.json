@@ -11,7 +11,7 @@
       "amount": "1000000",
       "currency": "EUR"
     },
-    "parentCompanyId": "3652397000000649002",
+    "parentOrganizationId": "3652397000000649002",
     "addresses": [
       {
         "kind": "billing",

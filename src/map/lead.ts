@@ -34,7 +34,7 @@ const convertedFields = {
   Converted__s: 'converted',
   Converted_Date_Time: 'convertedAt',
   Converted_Contact: 'convertedContactId',
-  Converted_Account: 'convertedCompanyId',
+  Converted_Account: 'convertedOrganizationId',
   Converted_Deal: 'convertedDealId',
 } as const;
 export const leadColumns = Object.keys(convertedFields);
@@ -47,7 +47,7 @@ export const leadUnified: UnifiedFields = {
   First_Name: 'firstName',
   Last_Name: 'lastName',
   Designation: 'title',
-  Company: 'companyName',
+  Company: 'organizationName',
   Website: 'website',
   Lead_Source: 'source',
   Lead_Status: 'leadStatus',
@@ -61,7 +61,7 @@ const conversionOf = (record: Row) => ({
   converted: record['Converted__s'] === true,
   ...entry('convertedAt', instantOf(text(record, 'Converted_Date_Time'))),
   ...entry('convertedContactId', linkedId(record['Converted_Contact'])),
-  ...entry('convertedCompanyId', linkedId(record['Converted_Account'])),
+  ...entry('convertedOrganizationId', linkedId(record['Converted_Account'])),
   ...entry('convertedDealId', linkedId(record['Converted_Deal'])),
 });
 
@@ -76,7 +76,7 @@ export function leadOf(record: Row, view: View): Lead {
     ...entry('firstName', text(record, 'First_Name')),
     ...entry('lastName', text(record, 'Last_Name')),
     ...entry('title', text(record, 'Designation')),
-    ...entry('companyName', text(record, 'Company')),
+    ...entry('organizationName', text(record, 'Company')),
     ...entry('website', text(record, 'Website')),
     ...entry('source', choice(record, 'Lead_Source', view)),
     ...entry('leadStatus', choice(record, 'Lead_Status', view)),
@@ -95,7 +95,7 @@ export function leadSent(changes: LeadUpdate, view: View, clear: readonly string
     ...entry('First_Name', changes.firstName),
     ...entry('Last_Name', changes.lastName),
     ...entry('Designation', changes.title),
-    ...entry('Company', changes.companyName),
+    ...entry('Company', changes.organizationName),
     ...entry('Website', changes.website),
     ...entry('Lead_Source', changes.source),
     ...entry('Lead_Status', changes.leadStatus),

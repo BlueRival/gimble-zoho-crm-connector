@@ -43,7 +43,7 @@ function all() {
 const handlers = all();
 
 describe('contacts', () => {
-  it('reads both email addresses, the birthday and the company', async () => {
+  it('reads both email addresses, the birthday and the organization', async () => {
     const { http } = fakeHttp([{ data: [contact] }]);
     const got = await handlers.get(callContext(http, cache), id, {});
     expect(got).toMatchObject({
@@ -52,7 +52,7 @@ describe('contacts', () => {
         name: 'Ada Example',
         firstName: 'Ada',
         birthday: '1990-02-03',
-        companyId: '3652397000000649001',
+        organizationId: '3652397000000649001',
         emails: [
           { address: 'ada@example.test', primary: true },
           { address: 'ada@home.test', primary: false },

@@ -2,6 +2,7 @@
   "source": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html",
   "operation": "create",
   "input": {
+    "type": "company",
     "name": "Example Co",
     "website": "https://www.example.test",
     "industry": "Technology",
@@ -11,7 +12,7 @@
       "amount": "1000000",
       "currency": "EUR"
     },
-    "parentCompanyId": "3652397000000649002",
+    "parentOrganizationId": "3652397000000649002",
     "addresses": [
       {
         "kind": "billing",
@@ -91,7 +92,7 @@
       "Partner": {
         "type": "reference",
         "value": {
-          "objectType": "company",
+          "objectType": "organization",
           "id": "3652397000000649002"
         }
       },
@@ -303,7 +304,7 @@
       "Partner": {
         "type": "reference",
         "value": {
-          "objectType": "company",
+          "objectType": "organization",
           "id": "3652397000000649002"
         }
       },

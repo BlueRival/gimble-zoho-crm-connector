@@ -4,7 +4,7 @@
   "input": {
     "firstName": "Cy",
     "lastName": "Example",
-    "companyName": "Sample Inc",
+    "organizationName": "Sample Inc",
     "leadStatus": "Contacted",
     "title": "Buyer",
     "ownerId": "3652397000000186017",

@@ -1,6 +1,6 @@
 import { type ConnectorField, TenantSettings } from '@gimble/core/connector';
 import { describe, expect, it } from 'vitest';
-import { companies } from '../../src/company.js';
+import { organizations } from '../../src/organization.js';
 import { definitionOf } from '../../src/map/fields.js';
 import { withFullText } from '../../src/rich-text.js';
 import { Field } from '../../src/vendor/field.js';
@@ -9,7 +9,7 @@ import { callContext, fakeHttp } from './http.js';
 
 const area = (name: string, type: string) =>
   definitionOf(
-    'company',
+    'organization',
     Field.parse({ api_name: name, field_label: name, data_type: 'textarea', textarea: { type } }),
     {},
   );
@@ -21,7 +21,7 @@ const rowsOf = (count: number, held: object) =>
   Rows.parse({ data: Array.from({ length: count }, (_, at) => ({ id: idOf(at), ...held })) }).data;
 const source = (definitions: readonly ConnectorField[]) => ({
   module: 'Accounts',
-  operation: 'company.list',
+  operation: 'organization.list',
   view: { definitions, settings },
 });
 const none = {
@@ -74,6 +74,6 @@ it('gives the failure of the lookup in place of a record whose text is cut', asy
   const definitions = async () => ({ ok: true as const, value: [rich('Story')] });
   const { http } = fakeHttp([{ data: rowsOf(1, { Account_Name: 'Example Co', Story: 'start' }) }, { data: 'odd' }]);
   const [row] = rowsOf(1, {});
-  const got = row && (await companies.get?.(callContext(http, { ...none, definitions }), row.id, {}));
+  const got = row && (await organizations.get?.(callContext(http, { ...none, definitions }), row.id, {}));
   expect(got).toMatchObject({ ok: false, error: { code: 'response_invalid' } });
 });
