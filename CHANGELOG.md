@@ -1,5 +1,10 @@
 # Change log
 
+## 0.1.2 - 2026-12-31
+
+- A customer can link an account with the client id and secret of their own self client, without a browser.
+- `clientId` and `clientSecret` are optional. Without them, there is no sign-in in the browser.
+
 ## 0.1.1 - 2026-12-31
 
 - The contacts of a deal hold every contact, not only the main one, and can be written.
