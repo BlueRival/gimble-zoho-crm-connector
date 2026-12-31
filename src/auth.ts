@@ -14,7 +14,7 @@ import {
 import { authorizeUrl, dataCenters, revokeUrl, scopes } from './api.js';
 import { classifyToken } from './classify.js';
 import type { Options } from './options.js';
-import { clientCredentials, renewOwnClient } from './own-client.js';
+import { clientCredentials, key, renewOwnClient } from './own-client.js';
 import { apply, askToken, credentialsOf, elsewhere, type Form, post, signedIn } from './token.js';
 
 const centers = Object.entries(dataCenters).map(([name, center]) => ({ name, center }));
@@ -92,6 +92,7 @@ export function authFor(options: Options): ConnectorAuth {
     apply,
     revoke,
     clientCredentials,
+    key,
     ...(client === undefined ? {} : { oauth: client.oauth }),
     refresh: async (ctx, credentials) => {
       const server = credentials.attributes['accountsServer'];

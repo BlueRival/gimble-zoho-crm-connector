@@ -17,7 +17,7 @@ const places = { apiDomain: 'https://www.zohoapis.eu', accountsServer: 'https://
 const ids = { clientId: 'client-2', clientSecret: 'secret-2' };
 const tenant = { tenantId: '5725767000000020005', name: 'Example Co', attributes: {} };
 
-function own(method: 'clientCredentials') {
+function own(method: 'clientCredentials' | 'key') {
   const { refresh, ...auth } = authFor({ dataCenter: 'us' });
   const signIn = auth[method];
   if (!signIn || !refresh) throw new Error(method);
@@ -25,39 +25,39 @@ function own(method: 'clientCredentials') {
   return { fields: signIn.fields, signIn: run, refresh, oauth: auth.oauth };
 }
 
-describe.each([['clientCredentials', 'organizationId']] as const)(
-  'a sign-in with a client of the customer: %s',
-  (method, last) => {
-    it('is offered without a client of the operator, and the sign-in in the browser is not', () => {
-      const { fields, oauth } = own(method);
-      expect(oauth).toBeUndefined();
-      expect(fields.map(({ key }) => key)).toEqual(['dataCenter', 'clientId', 'clientSecret', last]);
-      const centers = ['us', 'eu', 'in', 'au', 'jp', 'cn', 'sa', 'ca'];
-      expect(fields[0]?.options?.map(({ value }) => value)).toEqual(centers);
-    });
+describe.each([
+  ['clientCredentials', 'organizationId'],
+  ['key', 'code'],
+] as const)('a sign-in with a client of the customer: %s', (method, last) => {
+  it('is offered without a client of the operator, and the sign-in in the browser is not', () => {
+    const { fields, oauth } = own(method);
+    expect(oauth).toBeUndefined();
+    expect(fields.map(({ key }) => key)).toEqual(['dataCenter', 'clientId', 'clientSecret', last]);
+    const centers = ['us', 'eu', 'in', 'au', 'jp', 'cn', 'sa', 'ca'];
+    expect(fields[0]?.options?.map(({ value }) => value)).toEqual(centers);
+  });
 
-    it('asks for a data center when the answer is none of them, and sends nothing', async () => {
-      const { http, sent } = fakeHttp([]);
-      const got = await own(method).signIn(http, { ...client, dataCenter: 'moon', [last]: '600' });
-      expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'dataCenter' }] } });
-      expect(sent).toEqual([]);
-    });
+  it('asks for a data center when the answer is none of them, and sends nothing', async () => {
+    const { http, sent } = fakeHttp([]);
+    const got = await own(method).signIn(http, { ...client, dataCenter: 'moon', [last]: '600' });
+    expect(got).toMatchObject({ ok: false, error: { code: 'validation_failed', issues: [{ path: 'dataCenter' }] } });
+    expect(sent).toEqual([]);
+  });
 
-    it('says what to check when the CRM refuses the values', async () => {
-      const got = await own(method).signIn(fakeHttp([{ error: 'invalid_client' }]).http, { ...client, [last]: '600' });
-      expect(got).toMatchObject({ ok: false, error: { code: 'auth_required' } });
-      expect(!got.ok && got.error.message).toContain('self client');
-    });
+  it('says what to check when the CRM refuses the values', async () => {
+    const got = await own(method).signIn(fakeHttp([{ error: 'invalid_client' }]).http, { ...client, [last]: '600' });
+    expect(got).toMatchObject({ ok: false, error: { code: 'auth_required' } });
+    expect(!got.ok && got.error.message).toContain('self client');
+  });
 
-    it('does not blame the values when the answer cannot be read', async () => {
-      const got = await own(method).signIn(fakeHttp([{}]).http, { ...client, [last]: '600' });
-      expect(got).toMatchObject({ ok: false, error: { code: 'response_invalid', message: 'bad' } });
-    });
-  },
-);
+  it('does not blame the values when the answer cannot be read', async () => {
+    const got = await own(method).signIn(fakeHttp([{}]).http, { ...client, [last]: '600' });
+    expect(got).toMatchObject({ ok: false, error: { code: 'response_invalid', message: 'bad' } });
+  });
+});
 
-describe.each(['clientCredentials'] as const)('what goes wrong after the answers: %s', (method) => {
-  const answers = { ...client, organizationId: '600' };
+describe.each(['clientCredentials', 'key'] as const)('what goes wrong after the answers: %s', (method) => {
+  const answers = { ...client, organizationId: '600', code: '1000.code' };
   const kept: Credentials = {
     kind: 'oauth',
     accessToken: 'a',
@@ -140,11 +140,44 @@ describe('client credentials', () => {
   });
 });
 
+describe('a grant code of a self client', () => {
+  const form = { client_id: 'client-2', client_secret: 'secret-2' };
+  const lasting = {
+    kind: 'oauth',
+    accessToken: 'access-1',
+    accessTokenExpiresAt: Instant.parse('2026-01-01T01:00:00.000Z'),
+    attributes: { ...ids, ...places },
+  } as const;
+  const credentials: Credentials = { ...lasting, refreshToken: 'refresh-1' };
+
+  it('is traded once, without a return address, and is not kept', async () => {
+    const { http, sent } = fakeHttp([{ ...token, refresh_token: 'refresh-1' }, org]);
+    const got = await own('key').signIn(http, { ...client, code: '1000.code' });
+    const value = { ...form, grant_type: 'authorization_code', code: '1000.code' };
+    expect(sent[0]).toMatchObject({ url: 'https://accounts.zoho.eu/oauth/v2/token', body: { kind: 'form', value } });
+    expect(sent[0]?.body).toEqual({ kind: 'form', value });
+    expect(got).toEqual({ ok: true, value: { credentials, tenant } });
+  });
+
+  it('says that a code is used once and ends soon when it is refused', async () => {
+    const got = await own('key').signIn(fakeHttp([{ error: 'invalid_code' }]).http, { ...client, code: '1000.old' });
+    expect(!got.ok && got.error.message).toContain('new code');
+  });
+
+  it('gets the next token with the refresh token and the client of the customer', async () => {
+    const { http, sent } = fakeHttp([{ ...token, access_token: 'access-2' }]);
+    const got = await own('key').refresh(authContext(http), credentials);
+    const value = { ...form, grant_type: 'refresh_token', refresh_token: 'refresh-1' };
+    expect(sent[0]?.body).toEqual({ kind: 'form', value });
+    expect(got).toEqual({ ok: true, value: { ...lasting, accessToken: 'access-2' } });
+  });
+});
+
 describe('the sign-in of a person', () => {
   it('cannot be renewed without the client of the operator', async () => {
     const { http, sent } = fakeHttp([]);
     const person: Credentials = { kind: 'oauth', accessToken: 'a', refreshToken: 'r', attributes: places };
-    const got = await own('clientCredentials').refresh(authContext(http), person);
+    const got = await own('key').refresh(authContext(http), person);
     expect([got.ok || got.error.code, sent]).toEqual(['auth_required', []]);
   });
 });

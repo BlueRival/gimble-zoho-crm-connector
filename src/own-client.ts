@@ -1,8 +1,10 @@
-// The sign-in with a self client that the customer makes in Zoho's API console. No browser comes back, and the
+// The sign-ins with a self client that the customer makes in Zoho's API console. No browser comes back, and the
 // operator needs no client. Written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/client-credentials.html (soid; the answer has no refresh token, and
 // the same request gives the next access token)
-// The page shows the parameters in the address. The connector sends them in the body, where the accounts server reads
+// https://www.zoho.com/accounts/protocol/oauth/self-client/authorization-code-flow.html (a code made by hand, traded
+// without a redirect address for a refresh token that does not end)
+// Both pages show the parameters in the address. The connector sends them in the body, where the accounts server reads
 // them too (.agents/decisions.md), so that no secret is in an address.
 import {
   type AuthContext,
@@ -57,6 +59,14 @@ const organizationId: InputField = {
   required: true,
 };
 
+const code: InputField = {
+  key: 'code',
+  label: 'Code',
+  help: `From the Generate Code tab of the self client, for the scopes ${scopes}. It ends within minutes.`,
+  type: 'secret',
+  required: true,
+};
+
 /** One of the answers. Core lets no sign-in start without the required ones. */
 const answerTo = ({ key }: InputField, answers: Form) => answers[key] ?? '';
 
@@ -72,15 +82,26 @@ const secretGrant = (answers: Form): Form => ({
   soid: serviceOrganization(answerTo(organizationId, answers)),
 });
 
+const codeGrant = (answers: Form): Form => ({
+  grant_type: 'authorization_code',
+  ...clientOf(answers),
+  code: answerTo(code, answers),
+});
+
 const centerOf = (answers: Form) =>
   Object.entries(dataCenters).find(([name]) => name === answerTo(dataCenter, answers))?.[1];
 
-const kept = [clientId, clientSecret, organizationId];
-const refused = 'The CRM refused these values. Check them against the self client, and check the data center.';
+interface Way {
+  readonly last: InputField;
+  readonly grant: (answers: Form) => Form;
+  /** The answers the next token needs. */
+  readonly keep: readonly InputField[];
+  /** What to check when the CRM refuses the answers. */
+  readonly refused: string;
+}
 
-/** The id and secret of the customer's self client, which ask for every token. */
-export const clientCredentials: DirectSignIn = {
-  fields: [dataCenter, ...kept],
+const ownClient = ({ last, grant, keep, refused }: Way): DirectSignIn => ({
+  fields: [dataCenter, clientId, clientSecret, last],
   signIn: async (ctx, values) => {
     const answers = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
     const center = centerOf(answers);
@@ -88,22 +109,44 @@ export const clientCredentials: DirectSignIn = {
       const issues = [{ path: dataCenter.key, message: 'Choose one of the data centers.' }];
       return fail('validation_failed', `This answer is not valid: ${dataCenter.label}.`, { issues });
     }
-    const token = await askToken(ctx, center, secretGrant(answers));
+    const token = await askToken(ctx, center, grant(answers));
     if (!token.ok) {
       return token.error.code === 'auth_required' ? { ...token, error: { ...token.error, message: refused } } : token;
     }
-    const keep = Object.fromEntries(kept.map((field) => [field.key, answerTo(field, answers)]));
-    const credentials = credentialsOf(ctx, token.value, { center, kept: keep });
+    const kept = Object.fromEntries(keep.map((field) => [field.key, answerTo(field, answers)]));
+    const credentials = credentialsOf(ctx, token.value, { center, kept });
     return credentials.ok ? signedIn(ctx, credentials.value) : credentials;
   },
-};
+});
+
+/** The id and secret of the customer's self client, which ask for every token. */
+export const clientCredentials = ownClient({
+  last: organizationId,
+  grant: secretGrant,
+  keep: [clientId, clientSecret, organizationId],
+  refused: 'The CRM refused these values. Check them against the self client, and check the data center.',
+});
+
+/** A code the customer makes with their self client, traded for a refresh token. */
+export const key = ownClient({
+  last: code,
+  grant: codeGrant,
+  keep: [clientId, clientSecret],
+  refused:
+    'The CRM refused these values. Check the self client and the data center, and make a new code: one works once.',
+});
 
 /** Asks for the next token. Undefined when the credentials are not from a client of the customer. */
-export function renewOwnClient({ attributes }: Credentials) {
-  const { apiDomain: _, accountsServer: __, ...answers } = attributes;
-  if (answers[clientId.key] === undefined) return undefined;
+export function renewOwnClient({ attributes, ...credentials }: Credentials) {
+  const { apiDomain: _, accountsServer: __, ...kept } = attributes;
+  if (kept[clientId.key] === undefined) return undefined;
+  const refreshToken = 'refreshToken' in credentials ? credentials.refreshToken : undefined;
+  const form =
+    refreshToken === undefined
+      ? secretGrant(kept)
+      : { ...clientOf(kept), grant_type: 'refresh_token', refresh_token: refreshToken };
   return async (ctx: AuthContext, center: DataCenter): Promise<Outcome<Credentials>> => {
-    const token = await askToken(ctx, center, secretGrant(answers));
-    return token.ok ? credentialsOf(ctx, token.value, { center, kept: answers }) : token;
+    const token = await askToken(ctx, center, form);
+    return token.ok ? credentialsOf(ctx, token.value, { center, kept }) : token;
   };
 }

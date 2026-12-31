@@ -5,7 +5,7 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
 
 - Notes: `vendors/zoho-crm.md`.
 - API: REST API version 8, pinned in one constant. `apiBase` is `<api_domain>/crm/v8`.
-- Sign-in: `oauth` and `clientCredentials`. For `oauth`, Zoho sends `state` back to the return
+- Sign-in: `oauth`, `clientCredentials` and `key`. For `oauth`, Zoho sends `state` back to the return
   address: its pages do not say so, and each of the sign-ins made in an account in December 2026 had it. A refusal comes
   back with `error=access_denied`; whether `state` comes with it is not known. The app is made as a server-based client, with `access_type=offline` so a refresh token comes
   back. Data centers: the redirect carries `accounts-server`, and `exchange` sends the code to that
@@ -16,11 +16,15 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   20 and the 21st invalidates the oldest (a README note says so). The vendor allows 10 refreshes per 10 minutes per
   refresh token, which core's refresh coordination keeps far below. `pkce: false` (not documented).
   Whether a refresh ever gives a new refresh token is not known. Revoke endpoint exists.
-- `clientCredentials` uses a self client that the customer makes at api-console.zoho.com, so it needs no options. It takes
-  the id and secret and the organization id, and asks for each access token again, since the answer has no refresh token.
-  The answers stay in `credentials.attributes`, which core stores encrypted. A person names the data center, because no
-  redirect does. The page shows the parameters in the address. They go in the body: calls on 2026-12-31 showed that the
-  accounts server reads `grant_type`, `client_id` and `client_secret` there. Not seen in an account yet: a token.
+- `clientCredentials` and `key` use a self client that the customer makes at api-console.zoho.com, so they need no options.
+  `clientCredentials` takes its id and secret and the organization id, and asks for each access token again, since the
+  answer has no refresh token. `key` takes a grant code made by hand (Zoho has no static API key), which is traded once
+  for a refresh token and not kept. Both keep the id and secret in `credentials.attributes`, which core stores encrypted.
+  A person names the data center, because no redirect does. The pages show the parameters in the address. They go in the
+  body: calls on 2026-12-31 showed that the accounts server reads `grant_type`, `client_id` and `client_secret` there.
+  `invalid_code` stands for a code that is wrong, used or too old, so the message says to make a new one. Zoho recommends
+  the grant code over client credentials for an integration. Not seen in an account yet: a token for either way, and the
+  trade without `redirect_uri`, which one page leaves out for a self client and another asks for.
 - One organization per sign-in: tokens belong to one organization in one environment (production, sandbox, developer;
   the consent screen asks which organization). `tenant.tenantId` is the organization id from the organization
   endpoint (unsettled). `TenantSettings` from the same endpoint.
