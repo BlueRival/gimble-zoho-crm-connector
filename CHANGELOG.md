@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.4 - 2026-12-31
+
+- Fixed: a new record with an amount in a currency the account does not have was stored in the home currency. The write now returns `validation_failed`.
+
 ## 0.1.3 - 2026-12-31
 
 - A customer can link an account with a code made with their own self client.

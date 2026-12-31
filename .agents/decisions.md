@@ -97,7 +97,11 @@ numbers without a file name mean the documents in https://github.com/BlueRival/g
   `integer`, `bigint`, `decimal` number; `percent` percent; `currency` money; `boolean`; `date`; `datetime`;
   `picklist` enum and `multiselectpicklist` multi_enum, with the actual value as the option key; `email`; `phone`;
   `website` url; `lookup` reference; `ownerlookup` and `userlookup` user; every other type unknown.
-- Money: the organization's home currency unless the tenant has more than one currency (unsettled).
+- Money: the organization's home currency, unless it has several. Then every module with amounts has a picklist
+  `Currency`, which holds the ISO code of the record (seen in an account with two currencies on 2026-12-30). A create
+  with a code the account does not have answers 201 and stores the home currency, and a change with one answers 400
+  `INVALID_DATA`, so the connector refuses a code the picklist does not list. A change of `Currency` alone converts the
+  amount; sent with the amount, both are stored as given.
 - Limits: the daily budget is in credits per call over a rolling 24 hours, which the limiter does not count, so there
   is no `daily_quota` rule; quota readings from the remaining-credits header, which the vendor sends only past half
   the budget. `concurrency` per tenant 5 by default (the Free edition; the option `limits` replaces it, with 10 to
