@@ -90,6 +90,33 @@
     {
       "status": 200,
       "body": {
+        "data": [
+          {
+            "Contact_Role": {
+              "id": null
+            },
+            "Last_Name": "Sample",
+            "id": "3652397000000649021"
+          },
+          {
+            "Contact_Role": {
+              "id": null
+            },
+            "Last_Name": "Example",
+            "id": "3652397000000649020"
+          }
+        ],
+        "info": {
+          "per_page": 200,
+          "count": 2,
+          "page": 1,
+          "more_records": false
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
         "fields": [
           {
             "api_name": "Stage",
@@ -165,6 +192,26 @@
         ],
         "info": {
           "count": 1,
+          "more_records": false
+        }
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "Contact_Role": {
+              "id": null
+            },
+            "Last_Name": "Example",
+            "id": "3652397000000649020"
+          }
+        ],
+        "info": {
+          "per_page": 200,
+          "count": 1,
+          "page": 1,
           "more_records": false
         }
       }

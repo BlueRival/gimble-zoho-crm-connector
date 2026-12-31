@@ -198,14 +198,6 @@ describe('deals', () => {
     });
     expect(got.ok && got.value.outcome).toBe('lost');
   });
-
-  it('refuses a second contact', async () => {
-    const { http, sent } = fakeHttp([]);
-    const changes = DealUpdate.parse({ contactIds: ['3652397000000649020', '3652397000000649021'] });
-    const got = await handlers.update(callContext(http, cache), id, { changes, options: {} });
-    expect(got.ok ? 'ok' : got.error.code).toBe('validation_failed');
-    expect(sent).toEqual([]);
-  });
 });
 
 describe('a pipeline of a second layout', () => {

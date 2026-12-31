@@ -16,7 +16,6 @@ import { type DealLayout, layoutToName, onlyPipeline, pipelinesOf, stagesIn } fr
 import { invalid } from './map/record.js';
 import { request } from './records.js';
 import { LayoutOfDeal, Layouts, Pipelines, type StageChoice, StageFields } from './vendor/pipeline.js';
-import { zohoId } from './vendor/record.js';
 
 const query = { module: 'Deals' } as const;
 
@@ -102,7 +101,6 @@ export async function layoutFor(
   pipelineId: RemoteId,
 ): Promise<Outcome<{ readonly layoutId?: string }>> {
   const operation = 'deal.update';
-  if (!zohoId.test(id)) return fail('not_found', messages.missing);
   const sent = { ...request(ctx, operation, `Deals/${id}`), query: { fields: 'Layout' } };
   const deal = await readMaybe(ctx, sent, LayoutOfDeal);
   if (!deal.ok) return deal;

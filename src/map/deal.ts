@@ -16,7 +16,6 @@ import {
   currencySent,
   customSent,
   entry,
-  invalid,
   joinParts,
   keptPart,
   numberAt,
@@ -94,11 +93,11 @@ export function dealOf(record: Row, view: View, stages: readonly StageChoice[]):
   });
 }
 
+/** The main contact of a deal. One write takes one contact, so `src/deal-contacts.ts` sends the others in turn. */
 function contactSent(contactIds: DealUpdate['contactIds']): Part {
   if (contactIds === undefined) return { ok: true, value: {} };
-  const [first, ...rest] = contactIds;
-  if (rest.length > 0) return invalid('contactIds', 'This CRM links one contact to a deal. Send at most one.');
-  return { ok: true, value: { Contact_Name: first === undefined ? null : { id: first } } };
+  const [main] = contactIds;
+  return { ok: true, value: { Contact_Name: main === undefined ? null : { id: main } } };
 }
 
 function plainSent({ name, amount, probability, closeDate, organizationId, ownerId, source }: DealUpdate): JsonObject {

@@ -87,6 +87,10 @@
           "more_records": false
         }
       }
+    },
+    {
+      "status": 204,
+      "body": ""
     }
   ],
   "expect": {

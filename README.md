@@ -154,6 +154,10 @@ new ZohoCrm({
   clearing it unchecks it.
 - Deleted records are listed for 60 days. A record that was merged into another is listed as deleted too, without saying
   which record it was merged into.
+- The contacts of a deal are its main contact, which comes first, and its contact roles. Zoho gives the roles of one deal at
+  a time, so a list or search takes one more request, and one more credit, for each deal of the page. Contacts are added
+  without a role, with one request each, and a role that someone gave in Zoho stays. Taking a contact off does not change
+  when the deal was last changed.
 - Records that changed meanwhile: every record has a `version`, the time of its last change. An update or a delete with an
   older `expectedVersion` returns `conflict` and changes nothing. Zoho counts whole seconds, so a second change within
   the same second is not noticed. For a delete the connector reads the time first, so neither is a change in the moment

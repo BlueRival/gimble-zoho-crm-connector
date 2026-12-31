@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.1 - 2026-12-31
+
+- The contacts of a deal hold every contact, not only the main one, and can be written.
+
 ## 0.1.0 - 2026-12-31
 
 - `companies` are now `organizations`, and every name with company in it follows, such as `organizationId`.

@@ -11,6 +11,7 @@ import {
   encodeCursor,
   fail,
   type HttpRequest,
+  type HttpResponse,
   type Outcome,
   parseJson,
 } from '@gimble/core/connector';
@@ -26,18 +27,20 @@ const maxColumns = 500;
 const Position = z.strictObject({ id: z.string().regex(zohoId), at: z.iso.datetime().exactOptional() });
 type Position = z.infer<typeof Position>;
 
-/** Reads an answer that may be empty: Zoho answers 204 with no body when it has nothing to give. */
-export async function readMaybe<T>(
-  ctx: Pick<CallContext, 'http'>,
-  request: HttpRequest,
-  schema: z.ZodType<T>,
-): Promise<Outcome<T | undefined>> {
-  const got = await ctx.http.text(request, classify);
+/** What an answer that may be empty holds: Zoho answers 204 with no body when it has nothing to give. */
+export function maybeIn<T>(got: Outcome<HttpResponse>, schema: z.ZodType<T>): Outcome<T | undefined> {
   if (!got.ok) return got;
   if (got.value.bodyText.trim() === '') return { ok: true, value: undefined };
   const parsed = parseJson(got.value.bodyText, schema);
   return parsed.ok ? parsed : fail('response_invalid', 'The CRM gave an answer Gimble cannot read.');
 }
+
+/** Reads an answer that may be empty. */
+export const readMaybe = async <T>(
+  ctx: Pick<CallContext, 'http'>,
+  request: HttpRequest,
+  schema: z.ZodType<T>,
+): Promise<Outcome<T | undefined>> => maybeIn(await ctx.http.text(request, classify), schema);
 
 const unsafe = /['"\\%_]+/;
 
