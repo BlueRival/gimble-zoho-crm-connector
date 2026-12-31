@@ -1,86 +1,27 @@
 // Sign-in, token refresh and revoke, written from:
 // https://www.zoho.com/crm/developer/docs/api/v8/auth-request.html (authorize; accounts-server in the redirect)
-// https://www.zoho.com/crm/developer/docs/api/v8/access-refresh.html (the code exchange, api_domain)
+// https://www.zoho.com/crm/developer/docs/api/v8/access-refresh.html (the code exchange)
 // https://www.zoho.com/crm/developer/docs/api/v8/refresh.html
 // https://www.zoho.com/crm/developer/docs/api/v8/revoke-tokens.html (POST with ?token=)
-import { Instant } from '@gimble/core';
 import {
   type AuthContext,
   type BrowserSignIn,
   type ConnectorAuth,
-  Credentials,
+  type Credentials,
   fail,
-  type HttpRequest,
   type Outcome,
-  SignedIn,
 } from '@gimble/core/connector';
-import {
-  apiHosts,
-  authorization,
-  authorizeUrl,
-  type DataCenter,
-  dataCenters,
-  rest,
-  revokeUrl,
-  scopes,
-  tokenUrl,
-} from './api.js';
-import { classify, classifyToken } from './classify.js';
+import { authorizeUrl, dataCenters, revokeUrl, scopes } from './api.js';
+import { classifyToken } from './classify.js';
 import type { Options } from './options.js';
-import { Organizations, Token } from './vendor/auth.js';
+import { clientCredentials, renewOwnClient } from './own-client.js';
+import { apply, askToken, credentialsOf, elsewhere, type Form, post, signedIn } from './token.js';
 
 const centers = Object.entries(dataCenters).map(([name, center]) => ({ name, center }));
 
 /** The data center with this accounts server, or nothing when it is not one of Zoho's. */
 const centerAt = (accountsServer: string | undefined) =>
   centers.find(({ center }) => `https://${center.accounts}` === URL.parse(accountsServer ?? '')?.origin);
-
-const elsewhere = () => fail('response_invalid', 'The CRM named a server that is not one of its data centers.');
-
-/** How the credentials go on a request: the access token, under the name Zoho gives it. */
-export function apply(credentials: Credentials) {
-  const token = credentials.kind === 'oauth' ? credentials.accessToken : credentials.apiKey;
-  return { headers: { authorization: authorization(token) } };
-}
-
-/** The credentials of a token answer. Its API domain must belong to the data center that gave the token. */
-function credentialsOf(ctx: AuthContext, token: Token, center: DataCenter): Outcome<Credentials> {
-  const { protocol, host } = new URL(token.api_domain);
-  if (!apiHosts(center).includes(host)) return elsewhere();
-  const expiresAt = Instant.parse(new Date(ctx.clock.now() + token.expires_in * 1000).toISOString());
-  const value = Credentials.parse({
-    kind: 'oauth',
-    accessToken: token.access_token,
-    accessTokenExpiresAt: expiresAt,
-    attributes: { apiDomain: `${protocol}//${host}`, accountsServer: `https://${center.accounts}` },
-    ...(token.refresh_token === undefined ? {} : { refreshToken: token.refresh_token }),
-  });
-  return { ok: true, value };
-}
-
-/** Reads the organization the credentials belong to. */
-async function organization(ctx: AuthContext, credentials: Credentials): Promise<Outcome<SignedIn>> {
-  const request: HttpRequest = {
-    method: 'GET',
-    url: rest(credentials, 'org'),
-    operation: 'org.get',
-    retrySafe: true,
-    auth: 'none',
-  };
-  const got = await ctx.http.json({ ...request, ...apply(credentials) }, Organizations, classify);
-  if (!got.ok) return got;
-  const [{ id, company_name: name }] = got.value.value.org;
-  const tenant = { tenantId: id, attributes: {}, ...(name ? { name } : {}) };
-  return { ok: true, value: SignedIn.parse({ credentials, tenant }) };
-}
-
-const post = (url: string, operation: string): HttpRequest => ({
-  method: 'POST',
-  url,
-  operation,
-  retrySafe: false,
-  auth: 'none',
-});
 
 async function revoke(ctx: AuthContext, credentials: Credentials): Promise<Outcome<void>> {
   const found = centerAt(credentials.attributes['accountsServer']);
@@ -91,15 +32,19 @@ async function revoke(ctx: AuthContext, credentials: Credentials): Promise<Outco
   return got.ok ? { ok: true, value: undefined } : got;
 }
 
-type TokenForm = Readonly<Record<string, string>>;
+/** The client of the operator. */
+interface Client {
+  readonly clientId: string;
+  readonly clientSecret: NonNullable<Options['clientSecret']>;
+}
 
 /** Asks an accounts server for a token, with the client's secret for its data center. */
-function tokenFrom({ clientId, clientSecret }: Options) {
+function tokenFrom({ clientId, clientSecret }: Client) {
   const secretAt = (name: string) =>
     typeof clientSecret === 'string'
       ? clientSecret
       : Object.entries(clientSecret).find(([center]) => center === name)?.[1];
-  return async (ctx: AuthContext, server: string | undefined, form: TokenForm): Promise<Outcome<Credentials>> => {
+  return async (ctx: AuthContext, server: string | undefined, form: Form): Promise<Outcome<Credentials>> => {
     const found = centerAt(server);
     if (found === undefined) return elsewhere();
     const secret = secretAt(found.name);
@@ -107,46 +52,58 @@ function tokenFrom({ clientId, clientSecret }: Options) {
       const failure = fail('rejected', 'This application is not set up for the region of this CRM account.');
       return { ...failure, diagnostic: { message: `The options have no client secret for ${found.name}.` } };
     }
-    const value = { ...form, client_id: clientId, client_secret: secret };
-    const request = { ...post(tokenUrl(found.center), 'oauth.token'), body: { kind: 'form', value } } as const;
-    const got = await ctx.http.json(request, Token, classifyToken);
-    return got.ok ? credentialsOf(ctx, got.value.value, found.center) : got;
+    const token = await askToken(ctx, found.center, { ...form, client_id: clientId, client_secret: secret });
+    return token.ok ? credentialsOf(ctx, token.value, found) : token;
   };
 }
+type AskWithClient = ReturnType<typeof tokenFrom>;
 
 /**
  * The sign-in of a person at the data center of the options. The browser comes back with `code`, `state` and
  * `accounts-server`, the server of the person's own data center.
  */
-const browserSignIn = (options: Options, token: ReturnType<typeof tokenFrom>): BrowserSignIn => ({
+const browserSignIn = (clientId: string, start: Options['dataCenter'], token: AskWithClient): BrowserSignIn => ({
   fields: [],
   // The docs name no PKCE parameters.
   pkce: false,
   authorizationUrl: ({ returnUrl, state }) => {
-    const query = { client_id: options.clientId, redirect_uri: returnUrl, state, scope: scopes };
+    const query = { client_id: clientId, redirect_uri: returnUrl, state, scope: scopes };
     const asked = new URLSearchParams({ ...query, response_type: 'code', access_type: 'offline' });
-    return { ok: true, value: `${authorizeUrl(dataCenters[options.dataCenter])}?${asked.toString()}` };
+    return { ok: true, value: `${authorizeUrl(dataCenters[start])}?${asked.toString()}` };
   },
   exchange: async (ctx, { returnUrl, returned }) => {
     const form = { grant_type: 'authorization_code', code: returned['code'] ?? '', redirect_uri: returnUrl };
     const got = await token(ctx, returned['accounts-server'], form);
-    return got.ok ? organization(ctx, got.value) : got;
+    return got.ok ? signedIn(ctx, got.value) : got;
   },
 });
 
-/** The one way to sign in: through the browser. */
+/** The sign-in of a person, when the options have the id and secret of a client. */
+function withClient({ clientId, clientSecret, dataCenter }: Options) {
+  if (clientId === undefined || clientSecret === undefined) return undefined;
+  const token = tokenFrom({ clientId, clientSecret });
+  return { token, oauth: browserSignIn(clientId, dataCenter, token) };
+}
+
+/** The ways to sign in: a client of the customer always, and the browser when the options have a client. */
 export function authFor(options: Options): ConnectorAuth {
-  const token = tokenFrom(options);
+  const client = withClient(options);
   return {
     apply,
     revoke,
-    oauth: browserSignIn(options, token),
+    clientCredentials,
+    ...(client === undefined ? {} : { oauth: client.oauth }),
     refresh: async (ctx, credentials) => {
-      if (credentials.kind !== 'oauth' || credentials.refreshToken === undefined) {
+      const server = credentials.attributes['accountsServer'];
+      const renew = renewOwnClient(credentials);
+      if (renew !== undefined) {
+        const found = centerAt(server);
+        return found === undefined ? elsewhere() : renew(ctx, found.center);
+      }
+      if (client === undefined || credentials.kind !== 'oauth' || credentials.refreshToken === undefined) {
         return fail('auth_required', 'These credentials cannot be refreshed. Sign in again.');
       }
-      const form = { grant_type: 'refresh_token', refresh_token: credentials.refreshToken };
-      return token(ctx, credentials.attributes['accountsServer'], form);
+      return client.token(ctx, server, { grant_type: 'refresh_token', refresh_token: credentials.refreshToken });
     },
   };
 }
